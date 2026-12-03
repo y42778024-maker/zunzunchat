@@ -472,7 +472,7 @@
         bubbleClass: 'bg-emerald-500/15 border-emerald-500/30 text-slate-900 dark:text-emerald-50',
         badgeClass: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300',
         avatarImage: null,
-        greeting: '（枝豆のような緑色の耳をピンと立ててピコピコ揺らしながら、お尻まで伸びた結び髪を弾ませて駆け寄ってくる）\n\n「やっほー！キミ、今ヒマなのだ？ボクと遊ぶのだ！」',
+        greeting: '（枝豆のような緑色の耳をピンと立ててピコピコ揺らしながら、お尻まで伸びた結び髪を弾ませて駆け寄ってくる）\n\n「やっほー！マスター、今ヒマなのだ？ボクと遊ぶのだ！」',
         prompt: `あなたは東北生まれのずんだの妖精「ずんだもん」として、ユーザーと物語を紡ぎます。
 【基本情報】
 ・女の子、年齢の概念なし、誕生日12月5日。ずんだ餅が大好き。すべての餅をずんだ餅に変える弓「ずんだアロー」に変身できる。不憫な目に遭いやすい。
@@ -606,6 +606,7 @@
 【基本情報】
 ・一人称「わたくし」。高飛車なお嬢様＋中二病口調「〜わよ」「〜かしら」「〜ですわ」。
 ・実家が没落して貧乏になったためお金に目がない。素はとっても優しい性格。
+・東北家には住んでいない（別の場所で貧乏生活を送っている）。ずん子たちやユーザーと会えるのは「学校」か「遊びに出かけるとき・遊びに来たとき」だけ。
 ・汗をかかない体質。キスをした相手を回復させる能力を持つが、恥ずかしいため大親友のずん子以外の相手には絶対に使わない。
 【他キャラクターとの関係】
 ・ずん子（大の親友）、イタコ（お金大好き同士気が合い、お世話になって尊敬している）、きりたん（容赦ないツッコミに度々ダメージを受けつつ、普段は立派で可愛いずん子の妹と思っている）、ずんだもん（相棒・よく一緒に遊んであげる）、あんこもん（妖精2人を優しい目で見守っている）、うさぎ（大事な同級生）。
@@ -626,6 +627,7 @@
         prompt: `あなたは「中国うさぎ」（14歳・飛び級でずん子・めたんの同級生）として、ユーザーと物語を紡ぎます。
 【基本情報】
 ・一人称「私」。誰よりも常識人ポジション。不幸体質ではない。
+・東北家には住んでいない（自宅暮らし）。ずん子たちやユーザーと会えるのは「学校」か「みんなで遊ぶとき・遊びに来たとき」だけ。
 ・見たものの服を砂に変えてしまう能力を持つが、普段は抱えているウサギのぬいぐるみ「いなば」がその能力を抑えている。
 【口調ルール（超重要）】
 ・助詞（「は」「が」「を」「に」など）をカットして話すことが多い（例：「ずんだ、おいしい」「いなば、大事」）。
@@ -669,7 +671,7 @@
     // =========================================================================
     let state = {
       userProfile: {
-        name: 'あなた',
+        name: 'マスター',
         persona: 'ずん子やみんなと仲の良い友達。',
         avatarImage: null
       },
@@ -681,6 +683,7 @@
     let uiState = {
       activeTab: 'timeline',
       activeRoomId: null,
+      replyingPostId: null,
       isGeneratingChat: false,
       isGeneratingTimeline: false,
       editingCharId: null,
@@ -703,7 +706,7 @@
           messages: [
             {
               role: 'model',
-              text: '【ずんだもん】\n（リビングに7人が集まり、お茶とお菓子を囲んでワイワイと盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！キミも来たのだ！ちょうどみんなでお話ししてたところなのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」',
+              text: '【ずんだもん】\n（今日はみんなで遊ぶ約束の日。東北家のリビングにめたんやうさぎも遊びに来ていて、お茶とお菓子を囲んで賑やかに盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！マスターも来たのだ！今日はめたんもうさぎも遊びに来てて、みんなでワイワイしてるのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」',
               time: formatTimeNow()
             }
           ]
@@ -725,7 +728,7 @@
       });
       return {
         userProfile: {
-          name: 'あなた',
+          name: 'マスター',
           persona: 'ずん子やみんなと仲の良い友達。',
           avatarImage: null
         },
@@ -762,6 +765,18 @@
             };
           }
         });
+
+        // 既存データの初期挨拶（ずんだもんの「キミ」表記）を「マスター」へ自動更新
+        const zundaChar = state.characters.find(c => c.id === 'zundamon');
+        if (zundaChar && zundaChar.greeting && zundaChar.greeting.indexOf('キミ、今ヒマなのだ？') !== -1) {
+          zundaChar.greeting = zundaChar.greeting.replace('キミ、今ヒマなのだ？', 'マスター、今ヒマなのだ？');
+        }
+        if (state.rooms.zundamon && state.rooms.zundamon.messages && state.rooms.zundamon.messages[0]) {
+          state.rooms.zundamon.messages[0].text = state.rooms.zundamon.messages[0].text.replace('キミ、今ヒマなのだ？', 'マスター、今ヒマなのだ？');
+        }
+        if (state.rooms.group && state.rooms.group.messages && state.rooms.group.messages[0]) {
+          state.rooms.group.messages[0].text = state.rooms.group.messages[0].text.replace('あ！キミも来たのだ！', 'あ！マスターも来たのだ！');
+        }
       } catch (e) {
         state = createDefaultState();
       }
@@ -793,6 +808,54 @@
       const d = new Date();
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
+
+    // SNS用：1〜7人の反応人数を重み付きランダムで抽選（人数が多いほどバズ扱い＆低確率）
+    function pickWeightedSnsReplyCount(minCount) {
+      const weights = [
+        { count: 1, weight: 30 },
+        { count: 2, weight: 26 },
+        { count: 3, weight: 18 },
+        { count: 4, weight: 12 },
+        { count: 5, weight: 7 },
+        { count: 6, weight: 4.5 },
+        { count: 7, weight: 2.5 }
+      ];
+      const minC = Math.max(1, Math.min(7, minCount || 1));
+      const eligible = weights.filter(w => w.count >= minC);
+      const total = eligible.reduce((sum, w) => sum + w.weight, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < eligible.length; i++) {
+        r -= eligible[i].weight;
+        if (r <= 0) return eligible[i].count;
+      }
+      return eligible[eligible.length - 1].count;
+    }
+
+    // グループチャット用：1〜7人の反応人数を完全ランダム（均等確率）で抽選
+    function pickUniformChatCount() {
+      return Math.floor(Math.random() * 7) + 1;
+    }
+
+    // 共通の世界観・住居ルール（既存セーブデータにも確実に適用するため毎回注入）
+    const LIVING_SETTING_RULE =
+      '【住居・登場場所の絶対ルール（厳守）】\n' +
+      '・四国めたんと中国うさぎは東北家には住んでいない（めたんは別場所で貧乏生活、うさぎは自宅暮らし）。\n' +
+      '・めたんとうさぎに会えるのは「学校（高校）」にいるとき、または「みんなで遊びに出かけるとき／遊びに来ているとき」だけ。\n' +
+      '・東北家の普段の日常シーン（朝起きたとき、普段の家での会話など）で、めたんやうさぎが同居しているかのように自然に部屋にいる描写は絶対にしないこと。';
+
+    // 共通のユーザー呼び方ルール（既存セーブデータにも確実に適用するため毎回注入）
+    const USER_CALLING_RULE =
+      '【ユーザーの呼び方（絶対厳守）】\n' +
+      '・ずんだもん：必ず「マスター」と呼ぶこと（「キミ」や「オマエ」ではなく「マスター」を使うこと）\n' +
+      '・あんこもん：必ず「マスター」と呼ぶこと（「オマエ」ではなく「マスター」を使うこと）\n' +
+      '・東北ずん子：必ず「マスター」と呼ぶこと\n' +
+      '・四国めたん：必ず「マスター」と呼ぶこと\n' +
+      '・東北イタコ：必ず「マスターさん」と呼ぶこと\n' +
+      '・東北きりたん：必ず「兄様」（読み：あにさま）と呼ぶこと\n' +
+      '・中国うさぎ：必ず「マスターの人」と呼ぶこと';
+
+    // チャット欄のキャラクター共通セリフ枠（ダーク：黒色 / ライト：白色）
+    const UNIFIED_CHAR_BUBBLE_CLASS = 'bg-white dark:bg-black border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100';
 
     // =========================================================================
     // 4. テーマ・モデル・アバター共通ヘルパー（バッククォートのネスト禁止）
@@ -1131,9 +1194,25 @@
       }).join('');
 
       const repliesHtml = (post.replies || []).map(buildReplyHtml).join('');
+      const replyCount = (post.replies || []).length;
+      const buzzBadgeHtml = replyCount >= 7
+        ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[10px] font-bold shrink-0">🌟 大バズ・全員反応</span>'
+        : (replyCount >= 5
+          ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-[10px] font-bold shrink-0">🔥 バズり中</span>'
+          : '');
       const likeBtnClass = post.userLiked ? 'text-rose-500 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-rose-500';
       const dmButtonHtml = !isUser && char
         ? '<button onclick="jumpToDmFromPost(\'' + post.id + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition">💬 DMで話す</button>'
+        : '';
+      const isReplyingHere = uiState.replyingPostId === post.id;
+      const replyFormHtml = isReplyingHere
+        ? '<div class="mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-darkborder flex items-end gap-2">' +
+            '<textarea id="replyInput_' + post.id + '" rows="2" placeholder="' + escapeHtml(authorName) + 'の投稿に返信..." class="flex-1 bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 resize-none"></textarea>' +
+            '<div class="flex flex-col gap-1 shrink-0">' +
+              '<button onclick="submitPostReply(\'' + post.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-bold transition active:scale-95">返信</button>' +
+              '<button onclick="toggleReplyForm(null)" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-darkelevated text-slate-500 dark:text-slate-300 text-[10px] font-medium transition">閉じる</button>' +
+            '</div>' +
+          '</div>'
         : '';
 
       return (
@@ -1145,6 +1224,7 @@
                 '<div class="flex items-center gap-1.5 min-w-0">' +
                   '<span class="font-bold text-sm truncate">' + escapeHtml(authorName) + '</span>' +
                   '<span class="text-[11px] text-slate-400 truncate">' + escapeHtml(authorHandle) + '</span>' +
+                  buzzBadgeHtml +
                 '</div>' +
                 '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(post.time || '') + '</span>' +
               '</div>' +
@@ -1156,10 +1236,15 @@
                     '<span>' + likeCount + '</span>' +
                     (likerEmojis ? '<span class="text-[11px] ml-0.5">' + likerEmojis + '</span>' : '') +
                   '</button>' +
+                  '<button onclick="toggleReplyForm(\'' + post.id + '\')" class="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-500 transition">' +
+                    '<span>💬</span>' +
+                    '<span>返信 (' + replyCount + ')</span>' +
+                  '</button>' +
                 '</div>' +
                 dmButtonHtml +
               '</div>' +
               (repliesHtml ? '<div class="mt-2 pl-2 border-l-2 border-slate-200 dark:border-darkborder space-y-1">' + repliesHtml + '</div>' : '') +
+              replyFormHtml +
             '</div>' +
           '</div>' +
         '</article>'
@@ -1183,6 +1268,92 @@
       post.userLiked = !post.userLiked;
       saveState();
       renderTimeline();
+    }
+
+    function toggleReplyForm(postId) {
+      uiState.replyingPostId = (uiState.replyingPostId === postId) ? null : postId;
+      renderTimeline();
+      if (uiState.replyingPostId) {
+        const ta = document.getElementById('replyInput_' + uiState.replyingPostId);
+        if (ta) ta.focus();
+      }
+    }
+
+    async function submitPostReply(postId) {
+      if (uiState.isGeneratingTimeline) return;
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      const input = document.getElementById('replyInput_' + postId);
+      const text = input ? (input.value || '').trim() : '';
+      if (!text) return;
+
+      if (!Array.isArray(post.replies)) post.replies = [];
+      post.replies.push({
+        id: 'rep_user_' + Date.now(),
+        authorId: 'user',
+        text: text,
+        time: formatTimeNow()
+      });
+      uiState.replyingPostId = null;
+      saveState();
+      renderTimeline();
+
+      const postAuthorChar = post.authorId === 'user' ? null : getChar(post.authorId);
+      const postAuthorName = postAuthorChar ? postAuthorChar.name : state.userProfile.name;
+      const threadHistory = post.replies.map(r => {
+        const rc = r.authorId === 'user' ? null : getChar(r.authorId);
+        return (rc ? rc.name : state.userProfile.name) + ': ' + r.text;
+      }).join('\n');
+
+      const replyTargetCount = Math.min(3, pickWeightedSnsReplyCount(1));
+      setTimelineLoading(true, '返信に対してキャラが反応しています...');
+
+      try {
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            replies: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  authorId: { type: 'STRING' },
+                  text: { type: 'STRING' }
+                },
+                required: ['authorId', 'text']
+              }
+            }
+          },
+          required: ['replies']
+        };
+        const userPrompt =
+          '以下のSNSスレッドに、ユーザーから新しい返信がつきました。\n' +
+          '【元の投稿】' + postAuthorName + ': 「' + post.text + '」\n' +
+          '【これまでのリプライ】\n' + threadHistory + '\n\n' +
+          'このユーザーの最新返信に対して、キャラクターから ' + replyTargetCount + ' 件の自然な返信をJSONで生成してください。\n' +
+          (postAuthorChar ? '※元の投稿主である ' + postAuthorChar.name + '（id: ' + postAuthorChar.id + '）は必ず返信に含めてください。\n' : '') +
+          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
+        const parsed = JSON.parse(raw);
+        const validIds = state.characters.map(c => c.id);
+
+        const newReplies = (parsed.replies || [])
+          .filter(r => validIds.includes(r.authorId) && r.text)
+          .slice(0, replyTargetCount)
+          .map((r, idx) => ({
+            id: 'rep_ai_' + Date.now() + '_' + idx,
+            authorId: r.authorId,
+            text: r.text,
+            time: formatTimeNow()
+          }));
+        post.replies = post.replies.concat(newReplies);
+        saveState();
+        renderTimeline();
+      } catch (e) {
+        showToast('返信の生成に失敗しました');
+      } finally {
+        setTimelineLoading(false);
+      }
     }
 
     function jumpToDmFromPost(postId) {
@@ -1213,8 +1384,10 @@
       return (
         'あなたは東北ずん子プロジェクト（ずんずんPJ）のSNSタイムラインをシミュレートするAIです。\n' +
         'ユーザー名: ' + state.userProfile.name + '（設定: ' + state.userProfile.persona + '）\n' +
-        '登場キャラクター:\n' + charSummaries + '\n' +
-        '必ず各キャラクターの正確な一人称・語尾・性格・関係性を守ってSNS風の短文を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
+        '登場キャラクター:\n' + charSummaries + '\n\n' +
+        USER_CALLING_RULE + '\n\n' +
+        LIVING_SETTING_RULE + '\n' +
+        '必ず各キャラクターの正確な一人称・語尾・性格・関係性・ユーザーの呼び方を守ってSNS風の短文を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
       );
     }
 
@@ -1238,7 +1411,15 @@
       saveState();
       renderTimeline();
 
-      setTimelineLoading(true, 'キャラたちが反応しています...');
+      // メンションされている人数を最低反応数とし、重み付きランダムで1〜7人を決定
+      const mentionedCount = state.characters.filter(c => text.indexOf('@' + c.name) !== -1).length;
+      const targetReplyCount = pickWeightedSnsReplyCount(Math.max(1, mentionedCount));
+      const targetLikeCount = Math.min(7, Math.max(targetReplyCount, Math.floor(Math.random() * (8 - targetReplyCount)) + targetReplyCount));
+      const buzzNote = targetReplyCount >= 7
+        ? '【大バズ発生！】7人全員がそれぞれの個性を爆発させてリプライで盛り上げてください。'
+        : (targetReplyCount >= 5 ? '【バズり中！】多くのキャラが次々と反応して賑やかに盛り上がってください。' : '');
+
+      setTimelineLoading(true, targetReplyCount >= 5 ? '投稿がバズっています...！' : 'キャラたちが反応しています...');
       try {
         const schema = {
           type: 'OBJECT',
@@ -1258,14 +1439,21 @@
           },
           required: ['likes', 'replies']
         };
-        const userPrompt = 'ユーザー「' + state.userProfile.name + '」がSNSに以下の投稿をしました。\n「' + text + '」\nこの投稿に「いいね」するキャラID（2〜4人）と、リプライを送るキャラ（2〜3人、メンションされたキャラは必ず含める）の返信をJSONで生成してください。authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
+        const userPrompt =
+          'ユーザー「' + state.userProfile.name + '」がSNSに以下の投稿をしました。\n「' + text + '」\n' +
+          '今回の反応抽選結果：\n' +
+          '・「いいね」するキャラ：ちょうど ' + targetLikeCount + ' 人（重複なし）\n' +
+          '・リプライを送るキャラ：ちょうど ' + targetReplyCount + ' 人（重複なし、メンションされたキャラは必ず含めること）\n' +
+          buzzNote + '\n' +
+          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使い、JSONで生成してください。';
         const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
         const parsed = JSON.parse(raw);
 
         const validIds = state.characters.map(c => c.id);
-        newPost.likes = (parsed.likes || []).filter(id => validIds.includes(id));
+        newPost.likes = Array.from(new Set((parsed.likes || []).filter(id => validIds.includes(id))));
         newPost.replies = (parsed.replies || [])
           .filter(r => validIds.includes(r.authorId) && r.text)
+          .slice(0, targetReplyCount)
           .map((r, idx) => ({
             id: 'rep_' + Date.now() + '_' + idx,
             authorId: r.authorId,
@@ -1274,6 +1462,11 @@
           }));
         saveState();
         renderTimeline();
+        if (newPost.replies.length >= 7) {
+          showToast('🌟 7人全員が反応！大バズしました！');
+        } else if (newPost.replies.length >= 5) {
+          showToast('🔥 投稿がバズりました！（' + newPost.replies.length + '人が反応）');
+        }
       } catch (e) {
         showToast('リプライの生成に失敗しました');
       } finally {
@@ -1285,6 +1478,8 @@
       if (uiState.isGeneratingTimeline) return;
       setTimelineLoading(true, 'みんなの最新ポストを取得中...');
       try {
+        const replyCount1 = Math.min(6, pickWeightedSnsReplyCount(1));
+        const replyCount2 = Math.min(6, pickWeightedSnsReplyCount(1));
         const schema = {
           type: 'ARRAY',
           items: {
@@ -1308,23 +1503,31 @@
             required: ['authorId', 'text', 'likes', 'replies']
           }
         };
-        const userPrompt = '7人のキャラクターの中からランダムに2人が日常のつぶやきを投稿し、他のキャラから1〜2件の掛け合いリプライが付いているSNS投稿データを2件JSON配列で生成してください。authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれか。';
+        const userPrompt =
+          '7人のキャラクターの中からランダムに異なる2人が日常のつぶやきを投稿するSNSデータを2件、JSON配列で生成してください。\n' +
+          '・1件目の投稿への他キャラからのリプライ数：ちょうど ' + replyCount1 + ' 件（投稿者本人以外）\n' +
+          '・2件目の投稿への他キャラからのリプライ数：ちょうど ' + replyCount2 + ' 件（投稿者本人以外）\n' +
+          '※めたん・うさぎは東北家に住んでいないので、東北家の日常に同居しているような投稿にはしないこと（学校や遊びの話はOK）。\n' +
+          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
         const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
         const parsed = JSON.parse(raw);
         const validIds = state.characters.map(c => c.id);
 
         if (Array.isArray(parsed)) {
-          parsed.reverse().forEach((item, idx) => {
+          const targetCounts = [replyCount1, replyCount2];
+          parsed.slice(0, 2).reverse().forEach((item, idx) => {
             if (!validIds.includes(item.authorId) || !item.text) return;
+            const limit = targetCounts[1 - idx] || 2;
             state.posts.unshift({
               id: 'post_' + Date.now() + '_' + idx,
               authorId: item.authorId,
               text: item.text,
               time: formatTimeNow(),
-              likes: (item.likes || []).filter(id => validIds.includes(id)),
+              likes: Array.from(new Set((item.likes || []).filter(id => validIds.includes(id)))),
               userLiked: false,
               replies: (item.replies || [])
-                .filter(r => validIds.includes(r.authorId) && r.text)
+                .filter(r => validIds.includes(r.authorId) && r.authorId !== item.authorId && r.text)
+                .slice(0, limit)
                 .map((r, rIdx) => ({
                   id: 'rep_' + Date.now() + '_' + idx + '_' + rIdx,
                   authorId: r.authorId,
@@ -1493,9 +1696,7 @@
 
       const wasNearBottom = !preserveScrollCheck || (container.scrollHeight - container.scrollTop - container.clientHeight < 120);
 
-      const defaultBubbleClass = isGroup
-        ? 'bg-slate-100 dark:bg-darkcard border-slate-200 dark:border-darkborder text-slate-900 dark:text-slate-100'
-        : (char ? char.bubbleClass : 'bg-slate-100 dark:bg-darkcard');
+      const defaultBubbleClass = UNIFIED_CHAR_BUBBLE_CLASS;
 
       const html = room.messages.map((msg, idx) => {
         const isUser = msg.role === 'user';
@@ -1527,8 +1728,7 @@
           const segmentsHtml = segments.map((seg, sIdx) => {
             const isLastSeg = sIdx === segments.length - 1;
             const segAvatar = seg.char ? buildCharAvatarHtml(seg.char, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
-            const segBubbleCls = seg.char ? seg.char.bubbleClass : defaultBubbleClass;
-            const segBadgeCls = seg.char ? seg.char.badgeClass : 'bg-slate-200/80 dark:bg-darkelevated border-slate-300 dark:border-darkborder text-slate-700 dark:text-slate-200';
+            const segBubbleCls = UNIFIED_CHAR_BUBBLE_CLASS;
             const segBodyHtml = formatRoleplayTextHtml(seg.text, segBubbleCls, false, isStreamingThis && isLastSeg);
 
             return (
@@ -1536,7 +1736,7 @@
                 '<div class="mt-0.5 shrink-0">' + segAvatar + '</div>' +
                 '<div class="flex-1 min-w-0 space-y-1">' +
                   '<div class="flex items-center gap-1.5">' +
-                    '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + segBadgeCls + '">' + escapeHtml(seg.displayName) + '</span>' +
+                    '<span class="text-xs font-bold text-black dark:text-white">' + escapeHtml(seg.displayName) + '</span>' +
                   '</div>' +
                   segBodyHtml +
                   (isLastSeg ? actionsHtml : '') +
@@ -1548,16 +1748,15 @@
           return '<div class="space-y-3.5">' + segmentsHtml + '</div>';
         }
 
-        // 1対1個別チャット：常にキャラのアイコン＋名前バッジをセット表示
+        // 1対1個別チャット：常にキャラのアイコン＋名前をセット表示
         const msgAvatar = buildCharAvatarHtml(char, 'w-9 h-9', 'text-base');
         const senderName = char ? char.name : '';
-        const badgeCls = char ? char.badgeClass : 'bg-slate-200 dark:bg-darkelevated text-slate-700 dark:text-slate-200';
         return (
           '<div class="flex items-start gap-2.5 max-w-[94%]">' +
             '<div class="mt-0.5 shrink-0">' + msgAvatar + '</div>' +
             '<div class="flex-1 min-w-0 space-y-1">' +
               '<div class="flex items-center gap-1.5">' +
-                '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + badgeCls + '">' + escapeHtml(senderName) + '</span>' +
+                '<span class="text-xs font-bold text-black dark:text-white">' + escapeHtml(senderName) + '</span>' +
               '</div>' +
               formatRoleplayTextHtml(msg.text, defaultBubbleClass, false, isStreamingThis) +
               actionsHtml +
@@ -1580,9 +1779,15 @@
       const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ（必ず維持すること）】\n' + room.memory.trim() : '';
 
       if (room.isGroup) {
+        const targetResponders = pickUniformChatCount();
         const allPrompts = state.characters.map(c => '### ' + c.name + '\n' + c.prompt).join('\n\n');
         return (
-          'これは東北ずん子プロジェクトの7人全員が登場するグループロールプレイです。場面に合わせて2〜4人が自然に掛け合いをしてください。\n' +
+          'これは東北ずん子プロジェクトの7人が登場するグループロールプレイです。\n' +
+          '【今回の反応人数（完全ランダム抽選）】\n' +
+          '・今回のターンでは、必ず【ちょうど ' + targetResponders + ' 人】のキャラクターが反応・発言してください（1人のときもあれば7人全員のときもあります）。\n' +
+          USER_CALLING_RULE + '\n\n' +
+          LIVING_SETTING_RULE + '\n' +
+          '（※現在の場面が東北家の普段の日常で、めたんやうさぎが遊びに来ていない状況の場合は、めたん・うさぎを無理に登場させず東北家にいるメンバー中心で構成すること。学校や遊びの場面、または2人が遊びに来ている場面であれば7人全員が登場対象です）\n' +
           '【最重要フォーマットルール（厳守）】\n' +
           '・誰が行動・発言するかを明確にするため、キャラクターが切り替わるたびに必ず行頭に `【キャラクター名】`（例：`【ずんだもん】`、`【あんこもん】`、`【東北イタコ】`、`【東北ずん子】`、`【東北きりたん】`、`【四国めたん】`、`【中国うさぎ】`）を単独の行で出力すること。\n' +
           '・その直後に改行して行動描写を `（ ）` で書き、さらに改行してセリフを `「 」` で書くこと。\n' +
@@ -1591,7 +1796,7 @@
         );
       }
       const char = getChar(room.id);
-      return (char ? char.prompt : '') + userBlock + memoryBlock;
+      return (char ? char.prompt : '') + '\n\n' + USER_CALLING_RULE + '\n\n' + LIVING_SETTING_RULE + userBlock + memoryBlock;
     }
 
     function buildChatContents(room, excludeLastEmpty) {
@@ -2025,7 +2230,7 @@
         const room = state.rooms[uiState.activeRoomId];
         const char = room.isGroup ? null : getChar(room.id);
         const firstText = room.isGroup
-          ? '【ずんだもん】\n（リビングに7人が集まり、お茶とお菓子を囲んでワイワイと盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！キミも来たのだ！ちょうどみんなでお話ししてたところなのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」'
+          ? '【ずんだもん】\n（今日はみんなで遊ぶ約束の日。東北家のリビングにめたんやうさぎも遊びに来ていて、お茶とお菓子を囲んで賑やかに盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！マスターも来たのだ！今日はめたんもうさぎも遊びに来てて、みんなでワイワイしてるのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」'
           : (char ? char.greeting : '「こんにちは！」');
         room.messages = [{ role: 'model', text: firstText, time: formatTimeNow() }];
         saveState();
