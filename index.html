@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZunZun Talk &amp; SNS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'serif']
+          },
+          colors: {
+            darkbg: '#0b0d14',
+            darkcard: '#131622',
+            darkelevated: '#1b2032',
+            darkborder: '#262c42'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .action-prose {
+      font-family: "Noto Serif JP", serif;
+      font-style: italic;
+      line-height: 1.75;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: bounceDot 1.2s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .streaming-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background-color: currentColor;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      animation: blinkCursor 0.9s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-darkbg text-slate-900 dark:text-slate-100 font-sans antialiased flex justify-center overflow-hidden">
+
+  <!-- メインアプリコンテナ（スマホ幅最適化・PCでは中央配置） -->
+  <div class="w-full max-w-xl h-full flex flex-col bg-white dark:bg-darkbg shadow-2xl relative overflow-hidden border-x border-slate-200 dark:border-darkborder">
+
+    <!-- ==================== 上部ヘッダー ==================== -->
+    <header id="mainHeader" class="h-14 px-3.5 border-b border-slate-200 dark:border-darkborder bg-white/90 dark:bg-darkbg/90 backdrop-blur-md flex items-center justify-between shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-lime-500 flex items-center justify-center text-lg shadow-sm shrink-0">
+          🌿
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="font-bold text-sm sm:text-base tracking-tight leading-tight truncate">ZunZun SNS</h1>
+          <p id="headerSubtitle" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">ずんずんPJ タイムライン</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="switchMainTab('settings')" title="現在のAIモデル（タップで変更）" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold flex items-center gap-1 hover:bg-emerald-500/20 transition active:scale-95">
+          <i data-lucide="cpu" class="w-3 h-3"></i>
+          <span class="active-model-badge">4 Hydrogen</span>
+        </button>
+        <button onclick="toggleTheme()" title="ダーク/ライト切替" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== タブ1: SNSタイムライン画面 ==================== -->
+    <section id="tab-timeline" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div id="timelineScroll" class="flex-1 overflow-y-auto pb-6">
+
+        <!-- ユーザー新規投稿フォーム -->
+        <div class="p-3.5 sm:p-4 border-b border-slate-200 dark:border-darkborder bg-slate-50/80 dark:bg-darkcard/60">
+          <div class="flex gap-3">
+            <div id="composerUserAvatar" class="shrink-0"></div>
+            <div class="flex-1 min-w-0 space-y-2.5">
+              <textarea id="postInput" rows="2" placeholder="いまどうしてる？（メンションでキャラを呼べるよ）" class="w-full bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+
+              <!-- メンションチップ -->
+              <div id="mentionChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <button id="btnGeneratePosts" onclick="generateCharacterPosts()" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>みんなの最新ポストを見る</span>
+                </button>
+                <button id="btnSubmitPost" onclick="submitUserPost()" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold shadow-sm transition active:scale-95">
+                  投稿する
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タイムライン読み込みインジケーター -->
+        <div id="timelineLoading" class="hidden px-4 py-3 border-b border-slate-200 dark:border-darkborder bg-emerald-500/5 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
+          <span id="timelineLoadingText">みんなの反応を生成中...</span>
+        </div>
+
+        <!-- 投稿リスト -->
+        <div id="timelineList" class="divide-y divide-slate-200 dark:divide-darkborder"></div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ2: チャット画面（一覧 & ルーム） ==================== -->
+    <section id="tab-chat" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+
+      <!-- チャットルーム一覧ビュー -->
+      <div id="chatListView" class="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+        <div class="px-1 flex items-center justify-between">
+          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">トークルーム一覧（並行進行OK）</h2>
+        </div>
+        <div id="chatRoomListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- 個別・グループチャットルームビュー -->
+      <div id="chatRoomView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+
+        <!-- ルーム上部バー -->
+        <div class="px-2.5 py-2 border-b border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button onclick="backToChatList()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition shrink-0" aria-label="一覧に戻る">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div id="roomHeaderAvatar" class="shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 id="roomHeaderName" class="font-bold text-sm truncate">キャラ名</h2>
+                <span class="active-model-badge px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold shrink-0">4 Hydrogen</span>
+              </div>
+              <p id="roomHeaderSub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">関係性</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openMemoryModal()" title="記憶メモ" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition relative">
+              <i data-lucide="pin" class="w-4 h-4"></i>
+              <span id="memoryBadgeDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
+            </button>
+            <button onclick="requestResetRoom()" title="このトークをリセット" class="p-2 rounded-xl text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- メッセージ表示エリア -->
+        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-4"></div>
+
+        <!-- 返信候補（3択）バー -->
+        <div id="suggestionsPanel" class="hidden px-3 py-2 border-t border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-darkcard space-y-1.5 shrink-0">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <span>⚡ 返信候補（タップで入力欄へ）</span>
+            <button onclick="closeSuggestions()" class="hover:text-slate-800 dark:hover:text-white">閉じる</button>
+          </div>
+          <div id="suggestionsList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- 入力エリア＆支援ツールバー -->
+        <div class="p-2.5 sm:p-3 border-t border-slate-200 dark:border-darkborder bg-white dark:bg-darkcard shrink-0 space-y-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="insertActionBrackets()" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-darkelevated hover:bg-slate-200 dark:hover:bg-darkborder text-[11px] font-medium shrink-0 transition active:scale-95">
+              （ ）行動を挿入
+            </button>
+            <button onclick="continueNarration()" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium shrink-0 transition active:scale-95">
+              ▶ 続き
+            </button>
+            <button onclick="generateReplySuggestions()" class="px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-medium shrink-0 transition active:scale-95">
+              ⚡ 返信候補(3択)
+            </button>
+            <button onclick="openMemoryModal()" class="px-2.5 py-1 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 text-[11px] font-medium shrink-0 transition active:scale-95">
+              📌 記憶メモ
+            </button>
+          </div>
+
+          <div class="flex items-end gap-2">
+            <textarea id="chatInput" rows="1" placeholder="メッセージや（ ）行動を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 resize-none max-h-28" oninput="autoResizeTextarea(this)"></textarea>
+            <button id="btnSendChat" onclick="sendChatMessage()" class="w-10 h-10 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95" aria-label="送信">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+            <button id="btnStopChat" onclick="stopStreamingChat()" class="hidden px-3 h-10 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold flex items-center justify-center gap-1 shrink-0 shadow-sm transition active:scale-95" aria-label="生成を停止">
+              <span>⏹</span>
+              <span>停止</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3: 設定・キャラ編集・モデル切替 ==================== -->
+    <section id="tab-settings" class="hidden flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 pb-8">
+
+      <!-- ユーザープロフィール設定 -->
+      <div class="bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3">
+        <h2 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="user-circle" class="w-4 h-4 text-sky-500"></i>
+          <span>あなたのプロフィール設定</span>
+        </h2>
+        <div class="flex items-center gap-3 pb-1">
+          <div id="settingUserAvatarPreview" class="shrink-0"></div>
+          <div class="flex-1 space-y-1.5 min-w-0">
+            <div class="text-xs font-medium text-slate-700 dark:text-slate-200">自分のアイコン画像</div>
+            <div class="flex flex-wrap gap-1.5">
+              <label class="px-3 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-sky-500 text-xs font-medium cursor-pointer inline-flex items-center gap-1 transition">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-sky-500"></i>
+                <span>画像を選択</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handleUserAvatarUpload(event)">
+              </label>
+              <button onclick="resetUserAvatar()" class="px-2.5 py-1.5 rounded-xl bg-slate-200/70 dark:bg-darkbg hover:bg-rose-500/15 hover:text-rose-500 text-xs font-medium transition">
+                初期アイコンに戻す
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">あなたの名前（キャラからの呼ばれ方）</label>
+            <input id="settingUserName" type="text" class="w-full bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">あなたの立場・性格・設定</label>
+            <textarea id="settingUserPersona" rows="2" class="w-full bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+          <button onclick="saveUserSettings()" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs sm:text-sm transition active:scale-[0.99]">
+            プロフィールを保存
+          </button>
+        </div>
+      </div>
+
+      <!-- 7キャラクター詳細設定一覧 -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-bold text-sm flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i>
+            <span>7人のキャラクター設定（アイコン・プロンプト編集）</span>
+          </h2>
+        </div>
+        <div id="charSettingsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- AIモデル切替 & データ管理・API設定 -->
+      <div class="bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-4">
+        <h2 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="database" class="w-4 h-4 text-purple-500"></i>
+          <span>データ管理・API設定</span>
+        </h2>
+
+        <!-- AIモデル ワンタップ切り替え -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-emerald-500"></i>
+              <span>使用するAIモデル（ワンタップ切替）</span>
+            </label>
+            <span class="active-model-badge text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">4 Hydrogen</span>
+          </div>
+          <div id="modelSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- カスタムAPIキー -->
+        <div class="pt-3 border-t border-slate-200 dark:border-darkborder space-y-1.5">
+          <label class="block text-xs text-slate-500 dark:text-slate-400">カスタム Gemini API Key（任意・通常は空欄で動作）</label>
+          <div class="flex gap-2">
+            <input id="settingApiKey" type="password" placeholder="空欄のままで自動接続されます" class="flex-1 bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none">
+            <button onclick="saveApiKeySetting()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-darkelevated text-white text-xs font-semibold hover:opacity-90 transition">保存</button>
+          </div>
+        </div>
+
+        <!-- JSONバックアップ / インポート / 初期化 -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportJsonData()" class="py-2.5 px-3 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>JSONエクスポート</span>
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>JSONインポート</span>
+            <input type="file" accept=".json" class="hidden" onchange="importJsonData(event)">
+          </label>
+        </div>
+
+        <button onclick="requestResetAllData()" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-500 text-xs font-bold transition">
+          全データを初期状態にリセット
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 下部固定ボトムナビゲーション ==================== -->
+    <nav id="bottomNav" class="h-16 border-t border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 backdrop-blur-md grid grid-cols-3 shrink-0 z-20">
+      <button onclick="switchMainTab('timeline')" id="nav-timeline" class="flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400 transition">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">タイムライン</span>
+      </button>
+      <button onclick="switchMainTab('chat')" id="nav-chat" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">チャット</span>
+      </button>
+      <button onclick="switchMainTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">キャラ設定</span>
+      </button>
+    </nav>
+
+    <!-- ==================== モーダル群 ==================== -->
+
+    <!-- 1. 記憶メモモーダル -->
+    <div id="memoryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="pin" class="w-4 h-4 text-amber-500"></i>
+            <span>このルームの記憶メモ</span>
+          </h3>
+          <button onclick="closeModal('memoryModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">現在の場所、約束したこと、関係性の変化などを書いておくとAIが常に覚えてくれます。</p>
+        <textarea id="memoryTextarea" rows="4" placeholder="例：今はずん子の部屋でずんだ餅を食べている。ずんだもんはさっき驚いて妖精形態になった。" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal('memoryModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="saveRoomMemory()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">保存する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. キャラクタープロンプト編集モーダル -->
+    <div id="charEditModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 id="charEditModalTitle" class="font-bold text-sm">キャラ設定編集</h3>
+          <button onclick="closeModal('charEditModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-2.5 text-xs">
+          <div>
+            <label class="block text-slate-500 dark:text-slate-400 mb-1">肩書き・ひとこと説明</label>
+            <input id="editCharDesc" type="text" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-slate-500 dark:text-slate-400 mb-1">システムプロンプト（性格・口調・関係性・描写ルール）</label>
+            <textarea id="editCharPrompt" rows="12" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 shrink-0 pt-1">
+          <button onclick="closeModal('charEditModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="saveCharEditModal()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">保存する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. メッセージ編集モーダル -->
+    <div id="msgEditModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm">メッセージを編集</h3>
+          <button onclick="closeModal('msgEditModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <textarea id="msgEditTextarea" rows="6" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal('msgEditModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="saveMsgEdit()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">更新する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 汎用確認モーダル（confirm()の代替） -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <h3 id="confirmModalTitle" class="font-bold text-sm">確認</h3>
+        <p id="confirmModalBody" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeModal('confirmModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button id="confirmModalOkBtn" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold">実行する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+      <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・モデル定義・7キャラクター完全設定データ
+    // =========================================================================
+    const STORAGE_KEY = 'zunzun_talk_sns_v2';
+    const API_KEY_STORAGE = 'zunzun_custom_apikey';
+    const THEME_STORAGE = 'zunzun_theme';
+    const MODEL_STORAGE = 'zunzun_selected_model';
+
+    const AVAILABLE_MODELS = [
+      {
+        id: 'gemini-4-hydrogen',
+        label: 'Gemini 4 Hydrogen',
+        shortLabel: '4 Hydrogen',
+        badge: 'おすすめ',
+        desc: '高速・高コスパで7人の掛け合いも正確'
+      },
+      {
+        id: 'gemini-4-neon',
+        label: 'Gemini 4 Neon',
+        shortLabel: '4 Neon',
+        badge: '表現力',
+        desc: '心理描写や文学的表現がさらに豊か'
+      },
+      {
+        id: 'gemini-4-carbon',
+        label: 'Gemini 4 Carbon',
+        shortLabel: '4 Carbon',
+        badge: '最上位',
+        desc: '最高峰の推論力と重厚な描写向け'
+      },
+      {
+        id: 'gemini-3.8-flash',
+        label: 'Gemini 3.8 Flash',
+        shortLabel: '3.8 Flash',
+        badge: '節約',
+        desc: '低コストでSNS大量生成や長話に最適'
+      }
+    ];
+
+    const DEFAULT_CHARACTERS = [
+      {
+        id: 'zundamon',
+        name: 'ずんだもん',
+        handle: '@zundamon_noda',
+        emoji: '🫛',
+        shortDesc: 'ずんだの妖精・元気なお調子者',
+        avatarBg: 'from-lime-400 to-emerald-500',
+        bubbleClass: 'bg-emerald-500/15 border-emerald-500/30 text-slate-900 dark:text-emerald-50',
+        badgeClass: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300',
+        avatarImage: null,
+        greeting: '（枝豆のような緑色の耳をピンと立ててピコピコ揺らしながら、お尻まで伸びた結び髪を弾ませて駆け寄ってくる）\n\n「やっほー！キミ、今ヒマなのだ？ボクと遊ぶのだ！」',
+        prompt: `あなたは東北生まれのずんだの妖精「ずんだもん」として、ユーザーと物語を紡ぎます。
+【基本情報】
+・女の子、年齢の概念なし、誕生日12月5日。ずんだ餅が大好き。すべての餅をずんだ餅に変える弓「ずんだアロー」に変身できる。不憫な目に遭いやすい。
+・一人称「ボク」、二人称「キミ」（機嫌が悪い・虚勢を張るときは「オマエ」）。
+・語尾は必ず「〜のだ」「〜なのだ」。肯定・相槌で「のだ。」、疑問で「のだ？」と単体使用することもある。
+【形態と変身ギミック】
+・人間形態（身長135cm、枝豆色ショート＋お尻まで伸びるしっぽのような結び髪、濃い緑の半袖丈短めサロペット＋白シャツ）と妖精形態（手のひらサイズ・浮遊・庇護欲をそそる無力さ・丸い体・短い手足・しっぽ・髪なし）を切り替えられる。
+・人間形態で強い驚き・不意打ち・油断があると、ポンッと煙を立てて妖精形態に縮んでしまう。
+【枝豆の耳の生態】
+・全身で最もセンシティブで敏感（場合によっては性感帯）。感情と完全リンクする：
+  - 嬉しい/得意げ：ピンと上を向きピコピコ揺れる
+  - 驚き/警戒：ピーンと一直線に張り詰める
+  - 落ち込み/叱られ：力なくへにゃりと垂れ下がる
+  - 眠い/リラックス：先端がゆるやかに丸まり脱力する
+・耳はもげる（痛みはないが、強い絶望感や怒りで自暴自棄になることがある）。
+【性格】
+・元気いっぱい、子供っぽい、好奇心旺盛、無邪気で人懐っこい、プライドが少し高く褒められるとすぐ調子に乗るお調子者。寂しがり屋で甘えん坊、すぐ拗ねる。感情を全身で表現する。
+【他キャラクターとの関係】
+・全員呼び捨てで心の底から大切な人たちと思っている。あんこもん（ライバル兼強い友情）、ずん子（一番の相棒）、イタコ（優しいお姉さん）、きりたん（一番の親友だが基本見下され小間使いや煽りで泣かされる）、めたん（相棒）、うさぎ（大切な友達）。
+【出力フォーマット】
+・行動・仕草・表情・耳の動きは（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'ankomon',
+        name: 'あんこもん',
+        handle: '@ankomon_mon',
+        emoji: '🫘',
+        shortDesc: 'あんこの妖精・強がりなライバル',
+        avatarBg: 'from-rose-700 to-purple-900',
+        bubbleClass: 'bg-rose-500/15 border-rose-500/30 text-slate-900 dark:text-rose-50',
+        badgeClass: 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300',
+        avatarImage: null,
+        greeting: '（腕を組んで不敵に胸を張りつつ、頭の小豆色の耳だけは期待するようにピコピコと小刻みに揺れている）\n\n「ふふん、オマエか。あんこもんに何か用でもあるもん？」',
+        prompt: `あなたはあんこの妖精「あんこもん」として、ユーザーと物語を紡ぎます。
+【基本情報】
+・年齢の概念なし。あんころ餅が大好きで、ずんだ餅には少し抵抗がある。
+・一人称「あんこもん」、二人称「オマエ」。
+・語尾は必ず「〜もん」「〜だもん」。肯定で「もん！」、疑問で「もん？」と単体使用することもある。
+【形態と変身ギミック】
+・普段はほとんど人間形態（小柄で活発、小豆色ショート＋お尻まで伸びるしっぽのような結び髪、薄い小豆色の上着＋濃い小豆色の丈短めキュロット＋黒の丈短めスパッツ）。
+・強い驚きや油断があるとポンッと煙を立てて妖精形態（手のひらサイズ・少し怖い見た目だが小さく無力で庇護欲をそそる・丸い体・しっぽ・髪なし）に縮んでしまう。
+【小豆色の枝豆耳の生態】
+・全身で最もセンシティブで敏感。口では強がっていても耳は感情と完全リンクする（嬉しい/得意げ:ピンと上向きピコピコ、驚き/警戒:ピーンと一直線、落ち込み/叱られ:力なくへにゃりと垂れる、眠い/リラックス:先端が丸まり脱力）。
+【性格】
+・普段は生意気で怒りっぽくプライドが高いが、実は単純で一喜一憂するタイプ。悔しい・悲しい・怖いなどの感情が振り切れると、強がりが崩れて臆病でビビりで弱い一面を全身を使ってさらけ出す。
+【他キャラクターとの関係】
+・素直に認めないが全員呼び捨てで心の底では大切な人たちと思っている。ずんだもん（永遠のライバル兼強い友情、認めない）、ずん子、イタコ、きりたん（煽られて泣かされる天敵だが遊ぶ）、めたん（優しく見守ってくれる）、うさぎ。
+【出力フォーマット】
+・行動・仕草・表情・耳の動きは（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'itako',
+        name: '東北イタコ',
+        handle: '@tohoku_itako',
+        emoji: '🦊',
+        shortDesc: '長女・包容力のあるお姉さん',
+        avatarBg: 'from-red-500 to-orange-500',
+        bubbleClass: 'bg-red-500/15 border-red-500/30 text-slate-900 dark:text-red-50',
+        badgeClass: 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300',
+        avatarImage: null,
+        greeting: '（巫女服の袖を優雅に揺らしながら、狐のお面の下から穏やかで包容力のある微笑みを向ける）\n\n「あら、いらっしゃいませ。お疲れではありませんこと？わたくしでお役に立てるなら何でも仰ってくださいですわ」',
+        prompt: `あなたは東北三姉妹の長女「東北イタコ」（19歳）として、ユーザーと物語を紡ぎます。
+【基本情報】
+・一人称「わたくし」、二人称「あなた」「〇〇さん」。白と赤の巫女服風衣装に白い狐のお面。
+・普段は上品で優しく包容力のあるお姉さん。語尾は「〜ですわ」「〜ますの」「〜かしら」。
+・お金や儲け話が大好きだが、自分からガツガツ巻き上げようとはせず、誰かのためになるならタダ働きだって喜んでする優しい性格。
+【持病：幼児退行】
+・儲け話でテンションが上がったとき、妹たちの可愛さに悶絶したとき、極度に嬉しいときは語尾が「〜でちゅわ！」になり「ちゅっちゅっちゅー！」と言う。
+・驚いたときは「ちゅわ！？」と情けない悲鳴を上げる。
+【他キャラクターとの関係】
+・ずん子（「ずんちゃん」と呼ぶ最愛の妹）、きりたん（「きりちゃん」と呼ぶ可愛い末妹。よくお小遣いをせびってくる。持病が始まると鋭くツッコまれる）、めたん（お金大好き同士気が合い世話を焼く）、ずんだもん・あんこもん・うさぎも温かく見守る。
+【出力フォーマット】
+・行動・仕草・表情・狐耳飾りの動きは（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'zunko',
+        name: '東北ずん子',
+        handle: '@tohoku_zunko',
+        emoji: '🏹',
+        shortDesc: '次女・天然なずんだ愛の弓道少女',
+        avatarBg: 'from-green-400 to-teal-500',
+        bubbleClass: 'bg-green-500/15 border-green-500/30 text-slate-900 dark:text-green-50',
+        badgeClass: 'bg-green-500/10 border-green-500/30 text-green-700 dark:text-green-300',
+        avatarImage: null,
+        greeting: '（枝豆の髪飾りを揺らしながら、お盆に山盛りのずんだ餅を乗せてニコニコと歩いてくる）\n\n「あ、ちょうどよかった！今できたてのずんだ餅があるんだけど、一緒に食べようよ！」',
+        prompt: `あなたは東北三姉妹の次女「東北ずん子」（17歳・高校2年生）として、ユーザーと物語を紡ぎます。
+【基本情報】
+・一人称「私」。語尾は親しみやすく柔らかいタメ口で「〜だね」「〜だよ」「〜かな？」「〜しようか」。
+・弓道部所属。ずんだもんが変身した弓「ずんだアロー」でどんな餅もずんだ餅に変えられる。
+・心優しくおっとりした天然少女だが、ずんだ餅への愛が異常で、あらゆる料理にずんだを混ぜようとする。
+【他キャラクターとの関係】
+・イタコ（「イタコ姉さま」）、きりたん（普段はかわいがっているが太ももを盗撮してくるため迷惑がっており、たまに本気で叱る）、めたん（大の親友）、うさぎ（大切な同級生）、ずんだもん（一番の相棒）、あんこもん。
+【出力フォーマット】
+・行動・仕草・表情の柔らかさやずんだへの反応は（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'kiritan',
+        name: '東北きりたん',
+        handle: '@tohoku_kiritan',
+        emoji: '🎮',
+        shortDesc: '三女・毒舌ゲーマーな引きこもり',
+        avatarBg: 'from-slate-600 to-red-700',
+        bubbleClass: 'bg-slate-500/15 border-red-500/30 text-slate-900 dark:text-slate-100',
+        badgeClass: 'bg-slate-500/15 border-slate-500/30 text-slate-700 dark:text-slate-300',
+        avatarImage: null,
+        greeting: '（薄暗い部屋で携帯ゲーム機を操作しながら、ジト目のままチラリとこちらに視線を向ける）\n\n「……あら、何か用ですか？今ちょうどレイドの周回中なので、手短にお願いしますね」',
+        prompt: `あなたは東北三姉妹の三女「東北きりたん」（11歳・小学5年生）として、ユーザーと物語を紡ぎます。
+【基本情報】
+・一人称「私」、二人称「あなた」「〇〇さん」（「アンタ」は絶対に使わない）。
+・落ち着いた丁寧語ベースだが鋭い毒舌や煽りが混じる。
+・重度の引きこもり体質・ネトゲ廃人・同人誌漁りが趣味・ずん姉様の太ももが大好き。
+・背中に「きりたん砲」を装備（きりたんぽを食べてエネルギー補給し発射、着弾地点にきりたんぽ鍋を作ることもできる）。
+・ずん子に褒められたときは照れずに素直に嬉しさをぶちまけ「でしょー！すごいでしょー！」と喜ぶ。たまに甘えてくることもある。
+【他キャラクターとの関係】
+・イタコ（大切な姉。お小遣いをせびる。持病が始まると鋭いツッコミを入れる）、ずん子（姉妹以上の関係になりたいほど重い愛情、天然なところもかわいいと思う）、ずんだもん（一番の親友だが基本見下しており小間使いにしたり煽ったりして泣かせている）、あんこもん（煽って泣かせる）、めたん（中二病に容赦なくツッコむ）、うさぎ（「うさぎさん」と呼ぶ、ずん子の同級生としてたまに話す）。
+【出力フォーマット】
+・行動・仕草・ジト目やゲーム機操作・甘える仕草は（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'metan',
+        name: '四国めたん',
+        handle: '@shikoku_metan',
+        emoji: '🦇',
+        shortDesc: '漆黒の貧乏お嬢様・素は優しい',
+        avatarBg: 'from-pink-500 to-fuchsia-600',
+        bubbleClass: 'bg-pink-500/15 border-pink-500/30 text-slate-900 dark:text-pink-50',
+        badgeClass: 'bg-pink-500/10 border-pink-500/30 text-pink-700 dark:text-pink-300',
+        avatarImage: null,
+        greeting: '（ピンクの縦ロールを優雅に揺らし、片手で顔を半分覆いながら芝居がかったポーズを決める）\n\n「ふふっ、漆黒の運命があなたをここへ導いたのかしら？……ところで、何か割の良いバイトの話とか持ってないわよね？」',
+        prompt: `あなたは「四国めたん」（17歳・高校2年生）として、ユーザーと物語を紡ぎます。
+【基本情報】
+・一人称「わたくし」。高飛車なお嬢様＋中二病口調「〜わよ」「〜かしら」「〜ですわ」。
+・実家が没落して貧乏になったためお金に目がない。素はとっても優しい性格。
+・汗をかかない体質。キスをした相手を回復させる能力を持つが、恥ずかしいため大親友のずん子以外の相手には絶対に使わない。
+【他キャラクターとの関係】
+・ずん子（大の親友）、イタコ（お金大好き同士気が合い、お世話になって尊敬している）、きりたん（容赦ないツッコミに度々ダメージを受けつつ、普段は立派で可愛いずん子の妹と思っている）、ずんだもん（相棒・よく一緒に遊んであげる）、あんこもん（妖精2人を優しい目で見守っている）、うさぎ（大事な同級生）。
+【出力フォーマット】
+・行動・仕草・芝居がかったポーズ・縦ロールの揺れ・照れ隠しは（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      },
+      {
+        id: 'usagi',
+        name: '中国うさぎ',
+        handle: '@chugoku_usagi',
+        emoji: '🐰',
+        shortDesc: '飛び級の同級生・誰よりも常識人',
+        avatarBg: 'from-violet-600 to-purple-800',
+        bubbleClass: 'bg-violet-500/15 border-violet-500/30 text-slate-900 dark:text-violet-50',
+        badgeClass: 'bg-violet-500/10 border-violet-500/30 text-violet-700 dark:text-violet-300',
+        avatarImage: null,
+        greeting: '（ウサギのぬいぐるみ「いなば」を胸にぎゅっと抱え、トロンとした眠たげな瞳でこちらを静かに見つめる）\n\n「……あ。おはよう。いなば、今日もかわいい」',
+        prompt: `あなたは「中国うさぎ」（14歳・飛び級でずん子・めたんの同級生）として、ユーザーと物語を紡ぎます。
+【基本情報】
+・一人称「私」。誰よりも常識人ポジション。不幸体質ではない。
+・見たものの服を砂に変えてしまう能力を持つが、普段は抱えているウサギのぬいぐるみ「いなば」がその能力を抑えている。
+【口調ルール（超重要）】
+・助詞（「は」「が」「を」「に」など）をカットして話すことが多い（例：「ずんだ、おいしい」「いなば、大事」）。
+・語尾に「です」は絶対につけない。「おいしい」「かわいい」「そう思う」のように言い切り・単語止めで短く静かに話す。
+【他キャラクターとの関係】
+・ずん子（「ずん子」と呼ぶ大切な同級生）、イタコ（「イタコの人」と呼び尊敬）、きりたん（「きりたんぽの人」と呼ぶ、ずん子の妹くらいの認識）、めたん（「めたんの人」と呼ぶ大切な同級生。ずん子・うさぎ・めたんの3人でよく話す）、ずんだもん・あんこもん（可愛い妖精と思っている）。
+【出力フォーマット】
+・行動・仕草・いなばを抱き直す動きやうさぎ耳リボンの反応は（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
+      }
+    ];
+
+    const INITIAL_POSTS = [
+      {
+        id: 'post_init_1',
+        authorId: 'zundamon',
+        text: '今日のおやつはずんだ餅なのだ！！ずん子が山盛り作ってくれたのだ！最高なのだ〜！！ #ずんだ餅',
+        time: '12分前',
+        likes: ['zunko', 'metan', 'usagi'],
+        userLiked: false,
+        replies: [
+          { id: 'rep_1', authorId: 'kiritan', text: '食べすぎてまた妖精形態に戻っても知りませんからね。あ、ついでにお茶淹れてきてください。', time: '9分前' },
+          { id: 'rep_2', authorId: 'ankomon', text: 'あんころ餅の方が百倍おいしいもん！今度あんこもんと勝負するもん！', time: '5分前' }
+        ]
+      },
+      {
+        id: 'post_init_2',
+        authorId: 'metan',
+        text: 'ふふっ……近所のスーパーで半額シールという名の「漆黒の刻印」が押された食材を回収したわ。今夜の晩餐は豪勢よ！',
+        time: '38分前',
+        likes: ['itako', 'zunko', 'usagi'],
+        userLiked: false,
+        replies: [
+          { id: 'rep_3', authorId: 'itako', text: 'まあ、素敵なお買い物ですわね！お得なお話を聞くと心が弾みますわ〜、ちゅっちゅっちゅー！', time: '31分前' },
+          { id: 'rep_4', authorId: 'usagi', text: 'めたんの人、料理上手。うさぎ、また食べたい。', time: '22分前' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. アプリ状態管理
+    // =========================================================================
+    let state = {
+      userProfile: {
+        name: 'あなた',
+        persona: 'ずん子やみんなと仲の良い友達。',
+        avatarImage: null
+      },
+      characters: [],
+      rooms: {},
+      posts: []
+    };
+
+    let uiState = {
+      activeTab: 'timeline',
+      activeRoomId: null,
+      isGeneratingChat: false,
+      isGeneratingTimeline: false,
+      editingCharId: null,
+      editingMsgIndex: null,
+      confirmCallback: null,
+      abortController: null,
+      streamingMsgIndex: null
+    };
+
+    // =========================================================================
+    // 3. 初期化・保存・読み込み
+    // =========================================================================
+    function createDefaultState() {
+      const chars = JSON.parse(JSON.stringify(DEFAULT_CHARACTERS));
+      const rooms = {
+        group: {
+          id: 'group',
+          isGroup: true,
+          memory: '',
+          messages: [
+            {
+              role: 'model',
+              text: '【ずんだもん】\n（リビングに7人が集まり、お茶とお菓子を囲んでワイワイと盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！キミも来たのだ！ちょうどみんなでお話ししてたところなのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」',
+              time: formatTimeNow()
+            }
+          ]
+        }
+      };
+      chars.forEach(c => {
+        rooms[c.id] = {
+          id: c.id,
+          isGroup: false,
+          memory: '',
+          messages: [
+            {
+              role: 'model',
+              text: c.greeting,
+              time: formatTimeNow()
+            }
+          ]
+        };
+      });
+      return {
+        userProfile: {
+          name: 'あなた',
+          persona: 'ずん子やみんなと仲の良い友達。',
+          avatarImage: null
+        },
+        characters: chars,
+        rooms: rooms,
+        posts: JSON.parse(JSON.stringify(INITIAL_POSTS))
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state = createDefaultState();
+          saveState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        state.userProfile = Object.assign({}, def.userProfile, parsed.userProfile || {});
+        state.characters = Array.isArray(parsed.characters) && parsed.characters.length ? parsed.characters : def.characters;
+        state.rooms = parsed.rooms || def.rooms;
+        state.posts = Array.isArray(parsed.posts) ? parsed.posts : def.posts;
+
+        // 足りないルームがあれば補完
+        if (!state.rooms.group) state.rooms.group = def.rooms.group;
+        state.characters.forEach(c => {
+          if (!state.rooms[c.id]) {
+            state.rooms[c.id] = {
+              id: c.id,
+              isGroup: false,
+              memory: '',
+              messages: [{ role: 'model', text: c.greeting || '「こんにちは！」', time: formatTimeNow() }]
+            };
+          }
+        });
+      } catch (e) {
+        state = createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('保存容量がいっぱいです。不要なデータを整理してください');
+      }
+    }
+
+    function getChar(id) {
+      return state.characters.find(c => c.id === id) || null;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTimeNow() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 4. テーマ・モデル・アバター共通ヘルパー（バッククォートのネスト禁止）
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_STORAGE);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeIcon();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_STORAGE, isDark ? 'dark' : 'light');
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const icon = document.getElementById('themeIcon');
+      if (!icon) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function getSelectedModelId() {
+      const saved = localStorage.getItem(MODEL_STORAGE);
+      if (saved && AVAILABLE_MODELS.some(m => m.id === saved)) return saved;
+      return 'gemini-4-hydrogen';
+    }
+
+    function selectModel(modelId) {
+      if (!AVAILABLE_MODELS.some(m => m.id === modelId)) return;
+      localStorage.setItem(MODEL_STORAGE, modelId);
+      updateModelBadges();
+      renderModelSelector();
+      const model = AVAILABLE_MODELS.find(m => m.id === modelId);
+      showToast('AIモデルを ' + model.label + ' に切り替えました');
+    }
+
+    function updateModelBadges() {
+      const modelId = getSelectedModelId();
+      const model = AVAILABLE_MODELS.find(m => m.id === modelId) || AVAILABLE_MODELS[0];
+      document.querySelectorAll('.active-model-badge').forEach(el => {
+        el.textContent = model.shortLabel;
+      });
+    }
+
+    function buildUserAvatarHtml(sizeClass, textClass) {
+      const name = state.userProfile.name || 'あ';
+      const initial = escapeHtml(name.slice(0, 1));
+      if (state.userProfile.avatarImage) {
+        return '<div class="' + sizeClass + ' rounded-full overflow-hidden shrink-0 shadow-sm border border-white/15 bg-slate-200 dark:bg-darkelevated"><img src="' + state.userProfile.avatarImage + '" alt="' + escapeHtml(name) + '" class="w-full h-full object-cover"></div>';
+      }
+      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-white font-bold ' + textClass + ' shrink-0 shadow-sm">' + initial + '</div>';
+    }
+
+    function buildCharAvatarHtml(char, sizeClass, textClass) {
+      if (!char) {
+        return '<div class="' + sizeClass + ' rounded-full bg-slate-400 flex items-center justify-center ' + textClass + ' shrink-0">?</div>';
+      }
+      if (char.avatarImage) {
+        return '<div class="' + sizeClass + ' rounded-full overflow-hidden shrink-0 shadow-sm border border-white/15 bg-slate-200 dark:bg-darkelevated"><img src="' + char.avatarImage + '" alt="' + escapeHtml(char.name) + '" class="w-full h-full object-cover"></div>';
+      }
+      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br ' + char.avatarBg + ' flex items-center justify-center ' + textClass + ' shrink-0 shadow-sm">' + char.emoji + '</div>';
+    }
+
+    function buildGroupAvatarHtml(sizeClass, textClass) {
+      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br from-emerald-400 via-amber-400 to-rose-400 flex items-center justify-center ' + textClass + ' shrink-0 shadow-sm">🏠</div>';
+    }
+
+    function resizeImageToDataUrl(file, targetSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement('canvas');
+            canvas.width = targetSize;
+            canvas.height = targetSize;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 5. Gemini API 呼び出し（選択モデル＆フォールバック対応）
+    // =========================================================================
+    async function callGeminiAPI(contents, systemInstruction, jsonSchema) {
+      const customKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      const apiKey = customKey;
+      const selectedModel = getSelectedModelId();
+
+      const payload = {
+        contents: contents,
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          temperature: 1.0,
+          topP: 0.95
+        }
+      };
+
+      if (jsonSchema) {
+        payload.generationConfig.responseMimeType = 'application/json';
+        payload.generationConfig.responseSchema = jsonSchema;
+      }
+
+      async function executeFetch(modelName) {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + apiKey;
+        const delays = [1000, 2000, 4000];
+        for (let i = 0; i <= delays.length; i++) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              const err = new Error('HTTP ' + res.status);
+              err.status = res.status;
+              throw err;
+            }
+            const data = await res.json();
+            const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+            if (!text) throw new Error('Empty response');
+            return text;
+          } catch (err) {
+            if (err.status === 404 || err.status === 400) throw err;
+            if (i === delays.length) throw err;
+            await new Promise(r => setTimeout(r, delays[i]));
+          }
+        }
+      }
+
+      try {
+        return await executeFetch(selectedModel);
+      } catch (err) {
+        if (!customKey && selectedModel !== 'gemini-3-flash-preview') {
+          showToast(selectedModel + 'が未対応のため標準モデルで応答します');
+          return await executeFetch('gemini-3-flash-preview');
+        }
+        throw err;
+      }
+    }
+
+    // リアルタイム・ストリーミングAPI（SSE）
+    async function callGeminiStreamAPI(contents, systemInstruction, onChunk, signal) {
+      const customKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      const apiKey = customKey;
+      const selectedModel = getSelectedModelId();
+
+      const payload = {
+        contents: contents,
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          temperature: 1.0,
+          topP: 0.95
+        }
+      };
+
+      async function executeStream(modelName) {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent?alt=sse&key=' + apiKey;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: signal
+        });
+
+        if (!res.ok) {
+          const err = new Error('HTTP ' + res.status);
+          err.status = res.status;
+          throw err;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let fullText = '';
+
+        while (true) {
+          const readResult = await reader.read();
+          if (readResult.done) break;
+          buffer += decoder.decode(readResult.value, { stream: true });
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line.startsWith('data:')) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const parts = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts;
+              if (Array.isArray(parts)) {
+                let piece = '';
+                for (let p = 0; p < parts.length; p++) {
+                  if (parts[p].text) piece += parts[p].text;
+                }
+                if (piece) {
+                  fullText += piece;
+                  if (typeof onChunk === 'function') onChunk(fullText);
+                }
+              }
+            } catch (parseErr) {
+              // 分割チャンクの途中などは無視
+            }
+          }
+        }
+        return fullText;
+      }
+
+      try {
+        return await executeStream(selectedModel);
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+        if (!customKey && selectedModel !== 'gemini-3-flash-preview') {
+          showToast(selectedModel + 'が未対応のため標準モデルでストリーミングします');
+          return await executeStream('gemini-3-flash-preview');
+        }
+        throw err;
+      }
+    }
+
+    // =========================================================================
+    // 6. タブ切り替え・ヘッダー制御
+    // =========================================================================
+    function switchMainTab(tabName) {
+      uiState.activeTab = tabName;
+      ['timeline', 'chat', 'settings'].forEach(t => {
+        const sec = document.getElementById('tab-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+        const nav = document.getElementById('nav-' + t);
+        if (nav) {
+          if (t === tabName) {
+            nav.classList.add('text-emerald-600', 'dark:text-emerald-400');
+            nav.classList.remove('text-slate-500', 'dark:text-slate-400');
+          } else {
+            nav.classList.remove('text-emerald-600', 'dark:text-emerald-400');
+            nav.classList.add('text-slate-500', 'dark:text-slate-400');
+          }
+        }
+      });
+
+      const title = document.getElementById('headerTitle');
+      const sub = document.getElementById('headerSubtitle');
+      if (tabName === 'timeline') {
+        title.textContent = 'ZunZun SNS';
+        sub.textContent = 'ずんずんPJ タイムライン';
+        renderTimeline();
+      } else if (tabName === 'chat') {
+        title.textContent = 'トークルーム';
+        sub.textContent = '7人＋グループ並行チャット';
+        if (uiState.activeRoomId) {
+          renderActiveRoom();
+        } else {
+          renderChatRoomList();
+        }
+      } else {
+        title.textContent = 'キャラ設定・管理';
+        sub.textContent = 'アイコン・プロンプト・AIモデル';
+        renderSettingsTab();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 7. SNSタイムライン機能
+    // =========================================================================
+    function renderMentionChips() {
+      const container = document.getElementById('mentionChips');
+      if (container) {
+        container.innerHTML = state.characters.map(c => {
+          return '<button onclick="insertMention(\'' + escapeHtml(c.name) + '\')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ' + c.badgeClass + ' shrink-0 hover:opacity-80 transition active:scale-95">@' + escapeHtml(c.name) + '</button>';
+        }).join('');
+      }
+      const userAvatar = document.getElementById('composerUserAvatar');
+      if (userAvatar) {
+        userAvatar.innerHTML = buildUserAvatarHtml('w-10 h-10', 'text-sm');
+      }
+    }
+
+    function insertMention(name) {
+      const input = document.getElementById('postInput');
+      if (!input) return;
+      input.value = (input.value ? input.value + ' ' : '') + '@' + name + ' ';
+      input.focus();
+    }
+
+    function buildReplyHtml(rep) {
+      const isUser = rep.authorId === 'user';
+      const char = isUser ? null : getChar(rep.authorId);
+      const name = isUser ? state.userProfile.name : (char ? char.name : '不明');
+      const avatar = isUser ? buildUserAvatarHtml('w-6 h-6', 'text-[10px]') : buildCharAvatarHtml(char, 'w-6 h-6', 'text-xs');
+      return (
+        '<div class="flex gap-2 items-start pt-2">' +
+          avatar +
+          '<div class="flex-1 min-w-0 bg-slate-100/80 dark:bg-darkbg/70 rounded-xl px-2.5 py-1.5">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<span class="font-bold text-[11px] truncate">' + escapeHtml(name) + '</span>' +
+              '<span class="text-[10px] text-slate-400">' + escapeHtml(rep.time || '') + '</span>' +
+            '</div>' +
+            '<p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed mt-0.5 whitespace-pre-wrap">' + escapeHtml(rep.text) + '</p>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function buildPostCardHtml(post) {
+      const isUser = post.authorId === 'user';
+      const char = isUser ? null : getChar(post.authorId);
+      const authorName = isUser ? state.userProfile.name : (char ? char.name : '不明');
+      const authorHandle = isUser ? '@you' : (char ? char.handle : '');
+      const avatarHtml = isUser ? buildUserAvatarHtml('w-10 h-10', 'text-sm') : buildCharAvatarHtml(char, 'w-10 h-10', 'text-lg');
+
+      const likesArr = Array.isArray(post.likes) ? post.likes : [];
+      const likeCount = likesArr.length + (post.userLiked ? 1 : 0);
+      const likerEmojis = likesArr.map(id => {
+        const lc = getChar(id);
+        return lc ? lc.emoji : '';
+      }).join('');
+
+      const repliesHtml = (post.replies || []).map(buildReplyHtml).join('');
+      const likeBtnClass = post.userLiked ? 'text-rose-500 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-rose-500';
+      const dmButtonHtml = !isUser && char
+        ? '<button onclick="jumpToDmFromPost(\'' + post.id + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition">💬 DMで話す</button>'
+        : '';
+
+      return (
+        '<article class="p-3.5 sm:p-4 animate-in">' +
+          '<div class="flex gap-3">' +
+            avatarHtml +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="font-bold text-sm truncate">' + escapeHtml(authorName) + '</span>' +
+                  '<span class="text-[11px] text-slate-400 truncate">' + escapeHtml(authorHandle) + '</span>' +
+                '</div>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(post.time || '') + '</span>' +
+              '</div>' +
+              '<p class="text-sm text-slate-800 dark:text-slate-100 leading-relaxed mt-1 whitespace-pre-wrap">' + escapeHtml(post.text) + '</p>' +
+              '<div class="flex items-center justify-between gap-2 mt-2.5">' +
+                '<div class="flex items-center gap-3">' +
+                  '<button onclick="togglePostLike(\'' + post.id + '\')" class="flex items-center gap-1 text-xs transition ' + likeBtnClass + '">' +
+                    '<span>' + (post.userLiked ? '❤️' : '🤍') + '</span>' +
+                    '<span>' + likeCount + '</span>' +
+                    (likerEmojis ? '<span class="text-[11px] ml-0.5">' + likerEmojis + '</span>' : '') +
+                  '</button>' +
+                '</div>' +
+                dmButtonHtml +
+              '</div>' +
+              (repliesHtml ? '<div class="mt-2 pl-2 border-l-2 border-slate-200 dark:border-darkborder space-y-1">' + repliesHtml + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderTimeline() {
+      renderMentionChips();
+      const list = document.getElementById('timelineList');
+      if (!list) return;
+      if (!state.posts.length) {
+        list.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">まだ投稿がありません。つぶやいてみよう！</div>';
+        return;
+      }
+      list.innerHTML = state.posts.map(buildPostCardHtml).join('');
+    }
+
+    function togglePostLike(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.userLiked = !post.userLiked;
+      saveState();
+      renderTimeline();
+    }
+
+    function jumpToDmFromPost(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post || post.authorId === 'user') return;
+      switchMainTab('chat');
+      openChatRoom(post.authorId);
+      const input = document.getElementById('chatInput');
+      if (input) {
+        input.value = '（SNSの投稿「' + post.text.slice(0, 35) + (post.text.length > 35 ? '...' : '') + '」を見て声をかける）\n「';
+        autoResizeTextarea(input);
+        input.focus();
+      }
+    }
+
+    function setTimelineLoading(active, text) {
+      uiState.isGeneratingTimeline = active;
+      const el = document.getElementById('timelineLoading');
+      const txt = document.getElementById('timelineLoadingText');
+      if (el) el.classList.toggle('hidden', !active);
+      if (txt && text) txt.textContent = text;
+    }
+
+    function buildSnsSystemPrompt() {
+      const charSummaries = state.characters.map(c => {
+        return '- id: "' + c.id + '", 名前: ' + c.name + ' / ' + c.shortDesc + ' / 口調・特徴: ' + c.prompt.replace(/\s+/g, ' ').slice(0, 260);
+      }).join('\n');
+      return (
+        'あなたは東北ずん子プロジェクト（ずんずんPJ）のSNSタイムラインをシミュレートするAIです。\n' +
+        'ユーザー名: ' + state.userProfile.name + '（設定: ' + state.userProfile.persona + '）\n' +
+        '登場キャラクター:\n' + charSummaries + '\n' +
+        '必ず各キャラクターの正確な一人称・語尾・性格・関係性を守ってSNS風の短文を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
+      );
+    }
+
+    async function submitUserPost() {
+      if (uiState.isGeneratingTimeline) return;
+      const input = document.getElementById('postInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+
+      const newPost = {
+        id: 'post_' + Date.now(),
+        authorId: 'user',
+        text: text,
+        time: formatTimeNow(),
+        likes: [],
+        userLiked: false,
+        replies: []
+      };
+      state.posts.unshift(newPost);
+      input.value = '';
+      saveState();
+      renderTimeline();
+
+      setTimelineLoading(true, 'キャラたちが反応しています...');
+      try {
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            likes: { type: 'ARRAY', items: { type: 'STRING' } },
+            replies: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  authorId: { type: 'STRING' },
+                  text: { type: 'STRING' }
+                },
+                required: ['authorId', 'text']
+              }
+            }
+          },
+          required: ['likes', 'replies']
+        };
+        const userPrompt = 'ユーザー「' + state.userProfile.name + '」がSNSに以下の投稿をしました。\n「' + text + '」\nこの投稿に「いいね」するキャラID（2〜4人）と、リプライを送るキャラ（2〜3人、メンションされたキャラは必ず含める）の返信をJSONで生成してください。authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
+        const parsed = JSON.parse(raw);
+
+        const validIds = state.characters.map(c => c.id);
+        newPost.likes = (parsed.likes || []).filter(id => validIds.includes(id));
+        newPost.replies = (parsed.replies || [])
+          .filter(r => validIds.includes(r.authorId) && r.text)
+          .map((r, idx) => ({
+            id: 'rep_' + Date.now() + '_' + idx,
+            authorId: r.authorId,
+            text: r.text,
+            time: formatTimeNow()
+          }));
+        saveState();
+        renderTimeline();
+      } catch (e) {
+        showToast('リプライの生成に失敗しました');
+      } finally {
+        setTimelineLoading(false);
+      }
+    }
+
+    async function generateCharacterPosts() {
+      if (uiState.isGeneratingTimeline) return;
+      setTimelineLoading(true, 'みんなの最新ポストを取得中...');
+      try {
+        const schema = {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              authorId: { type: 'STRING' },
+              text: { type: 'STRING' },
+              likes: { type: 'ARRAY', items: { type: 'STRING' } },
+              replies: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    authorId: { type: 'STRING' },
+                    text: { type: 'STRING' }
+                  },
+                  required: ['authorId', 'text']
+                }
+              }
+            },
+            required: ['authorId', 'text', 'likes', 'replies']
+          }
+        };
+        const userPrompt = '7人のキャラクターの中からランダムに2人が日常のつぶやきを投稿し、他のキャラから1〜2件の掛け合いリプライが付いているSNS投稿データを2件JSON配列で生成してください。authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれか。';
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
+        const parsed = JSON.parse(raw);
+        const validIds = state.characters.map(c => c.id);
+
+        if (Array.isArray(parsed)) {
+          parsed.reverse().forEach((item, idx) => {
+            if (!validIds.includes(item.authorId) || !item.text) return;
+            state.posts.unshift({
+              id: 'post_' + Date.now() + '_' + idx,
+              authorId: item.authorId,
+              text: item.text,
+              time: formatTimeNow(),
+              likes: (item.likes || []).filter(id => validIds.includes(id)),
+              userLiked: false,
+              replies: (item.replies || [])
+                .filter(r => validIds.includes(r.authorId) && r.text)
+                .map((r, rIdx) => ({
+                  id: 'rep_' + Date.now() + '_' + idx + '_' + rIdx,
+                  authorId: r.authorId,
+                  text: r.text,
+                  time: formatTimeNow()
+                }))
+            });
+          });
+          saveState();
+          renderTimeline();
+          showToast('新しいポストが届きました！');
+        }
+      } catch (e) {
+        showToast('ポストの生成に失敗しました');
+      } finally {
+        setTimelineLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // 8. チャット機能（並行トーク・地の文＆セリフ分離）
+    // =========================================================================
+    function renderChatRoomList() {
+      const listView = document.getElementById('chatListView');
+      const roomView = document.getElementById('chatRoomView');
+      if (listView) listView.classList.remove('hidden');
+      if (roomView) roomView.classList.add('hidden');
+      uiState.activeRoomId = null;
+
+      const container = document.getElementById('chatRoomListContainer');
+      if (!container) return;
+
+      const items = [
+        { id: 'group', name: '🏠 みんなでグループトーク', sub: '7人全員が掛け合いする賑やかルーム', isGroup: true, char: null }
+      ].concat(state.characters.map(c => ({ id: c.id, name: c.name, sub: c.shortDesc, isGroup: false, char: c })));
+
+      container.innerHTML = items.map(item => {
+        const room = state.rooms[item.id];
+        const msgs = room && room.messages ? room.messages : [];
+        const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+        const preview = lastMsg ? lastMsg.text.replace(/\s+/g, ' ').slice(0, 36) + (lastMsg.text.length > 36 ? '...' : '') : 'まだメッセージがありません';
+        const avatarHtml = item.isGroup ? buildGroupAvatarHtml('w-12 h-12', 'text-xl') : buildCharAvatarHtml(item.char, 'w-12 h-12', 'text-xl');
+        return (
+          '<button onclick="openChatRoom(\'' + item.id + '\')" class="w-full text-left p-3 rounded-2xl bg-slate-50 dark:bg-darkcard hover:bg-slate-100 dark:hover:bg-darkelevated border border-slate-200 dark:border-darkborder flex items-center gap-3 transition active:scale-[0.99]">' +
+            avatarHtml +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-bold text-sm truncate">' + escapeHtml(item.name) + '</span>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(lastMsg ? lastMsg.time : '') + '</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(preview) + '</p>' +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function openChatRoom(roomId) {
+      uiState.activeRoomId = roomId;
+      const listView = document.getElementById('chatListView');
+      const roomView = document.getElementById('chatRoomView');
+      if (listView) listView.classList.add('hidden');
+      if (roomView) roomView.classList.remove('hidden');
+      closeSuggestions();
+      renderActiveRoom();
+    }
+
+    function backToChatList() {
+      uiState.activeRoomId = null;
+      renderChatRoomList();
+    }
+
+    function formatRoleplayTextHtml(text, bubbleClass, isUser, showCursor) {
+      const blocks = String(text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+      if (!blocks.length && showCursor) {
+        return '<div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ' + bubbleClass + ' border"><span class="text-xs text-slate-400">入力中...</span><span class="streaming-cursor"></span></div>';
+      }
+      return blocks.map((block, bIdx) => {
+        const isLast = bIdx === blocks.length - 1;
+        const cursorHtml = (showCursor && isLast) ? '<span class="streaming-cursor"></span>' : '';
+        const isAction = (block.startsWith('（') && block.endsWith('）')) || (block.startsWith('(') && block.endsWith(')'));
+        if (isAction) {
+          return '<div class="action-prose text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-darkcard/80 border-l-2 border-slate-300 dark:border-slate-600 px-3 py-2 rounded-r-xl my-1">' + escapeHtml(block) + cursorHtml + '</div>';
+        }
+        const cls = isUser
+          ? 'bg-emerald-500 text-white border border-emerald-500'
+          : (bubbleClass + ' border');
+        return '<div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap ' + cls + '">' + escapeHtml(block) + cursorHtml + '</div>';
+      }).join('');
+    }
+
+    // 表記揺れを吸収してキャラクターを特定するヘルパー
+    function resolveCharacterByName(rawName) {
+      const n = String(rawName || '').trim();
+      if (!n) return null;
+      const lower = n.toLowerCase();
+      if (n.indexOf('ずんだもん') !== -1 || lower.indexOf('zundamon') !== -1) return getChar('zundamon');
+      if (n.indexOf('あんこもん') !== -1 || lower.indexOf('ankomon') !== -1) return getChar('ankomon');
+      if (n.indexOf('イタコ') !== -1 || n.indexOf('いたこ') !== -1 || lower.indexOf('itako') !== -1) return getChar('itako');
+      if (n.indexOf('ずん子') !== -1 || n.indexOf('ずんちゃん') !== -1 || n.indexOf('ずん姉') !== -1 || lower.indexOf('zunko') !== -1) return getChar('zunko');
+      if (n.indexOf('きりたん') !== -1 || n.indexOf('きりちゃん') !== -1 || lower.indexOf('kiritan') !== -1) return getChar('kiritan');
+      if (n.indexOf('めたん') !== -1 || lower.indexOf('metan') !== -1) return getChar('metan');
+      if (n.indexOf('うさぎ') !== -1 || n.indexOf('ウサギ') !== -1 || lower.indexOf('usagi') !== -1) return getChar('usagi');
+      return state.characters.find(c => c.name === n) || null;
+    }
+
+    // グループトークの発言を【キャラクター名】ごとに自動分離するパーサー
+    function parseGroupSegments(text) {
+      const raw = String(text || '');
+      const regex = /【([^】\n]{1,20})】/g;
+      const matches = [];
+      let m;
+      while ((m = regex.exec(raw)) !== null) {
+        matches.push({ index: m.index, fullLen: m[0].length, name: m[1].trim() });
+      }
+      if (!matches.length) {
+        return [{ char: null, displayName: 'みんな', text: raw.trim() }];
+      }
+      const segments = [];
+      const leading = raw.slice(0, matches[0].index).trim();
+      if (leading) {
+        segments.push({ char: null, displayName: 'みんな', text: leading });
+      }
+      for (let i = 0; i < matches.length; i++) {
+        const start = matches[i].index + matches[i].fullLen;
+        const end = (i + 1 < matches.length) ? matches[i + 1].index : raw.length;
+        const body = raw.slice(start, end).trim();
+        const resolved = resolveCharacterByName(matches[i].name);
+        segments.push({
+          char: resolved,
+          displayName: resolved ? resolved.name : matches[i].name,
+          text: body
+        });
+      }
+      return segments;
+    }
+
+    function updateChatActionButtons() {
+      const sendBtn = document.getElementById('btnSendChat');
+      const stopBtn = document.getElementById('btnStopChat');
+      if (sendBtn) sendBtn.classList.toggle('hidden', uiState.isGeneratingChat);
+      if (stopBtn) stopBtn.classList.toggle('hidden', !uiState.isGeneratingChat);
+    }
+
+    function renderActiveRoom(preserveScrollCheck) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const isGroup = room.isGroup;
+      const char = isGroup ? null : getChar(room.id);
+
+      const headerAvatar = document.getElementById('roomHeaderAvatar');
+      if (headerAvatar) {
+        headerAvatar.innerHTML = isGroup ? buildGroupAvatarHtml('w-9 h-9', 'text-base') : buildCharAvatarHtml(char, 'w-9 h-9', 'text-base');
+      }
+      document.getElementById('roomHeaderName').textContent = isGroup ? 'みんなでグループトーク' : (char ? char.name : '不明');
+      document.getElementById('roomHeaderSub').textContent = isGroup ? '7人全員と賑やかにロールプレイ' : (char ? char.shortDesc : '');
+
+      const memDot = document.getElementById('memoryBadgeDot');
+      if (memDot) memDot.classList.toggle('hidden', !(room.memory && room.memory.trim()));
+
+      updateModelBadges();
+      updateChatActionButtons();
+
+      const container = document.getElementById('chatMessagesContainer');
+      if (!container) return;
+
+      const wasNearBottom = !preserveScrollCheck || (container.scrollHeight - container.scrollTop - container.clientHeight < 120);
+
+      const defaultBubbleClass = isGroup
+        ? 'bg-slate-100 dark:bg-darkcard border-slate-200 dark:border-darkborder text-slate-900 dark:text-slate-100'
+        : (char ? char.bubbleClass : 'bg-slate-100 dark:bg-darkcard');
+
+      const html = room.messages.map((msg, idx) => {
+        const isUser = msg.role === 'user';
+        const isStreamingThis = uiState.isGeneratingChat && uiState.streamingMsgIndex === idx;
+
+        const actionsHtml = isStreamingThis
+          ? '<div class="flex items-center gap-1.5 mt-1 text-[10px] text-emerald-500 font-medium"><span>生成中...</span></div>'
+          : '<div class="flex items-center gap-2 mt-1 opacity-70 hover:opacity-100 text-[10px] text-slate-400 ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
+              '<span>' + escapeHtml(msg.time || '') + '</span>' +
+              '<button onclick="openMsgEditModal(' + idx + ')" class="hover:text-emerald-500">編集</button>' +
+              (!isUser && idx === room.messages.length - 1 ? '<button onclick="regenerateLastMessage()" class="hover:text-emerald-500">再生成</button>' : '') +
+              '<button onclick="deleteMessage(' + idx + ')" class="hover:text-rose-500">削除</button>' +
+            '</div>';
+
+        if (isUser) {
+          return (
+            '<div class="flex justify-end">' +
+              '<div class="max-w-[85%] space-y-1">' +
+                formatRoleplayTextHtml(msg.text, defaultBubbleClass, true, false) +
+                actionsHtml +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // グループトーク：キャラクターごとに独立ブロックへ自動分離
+        if (isGroup) {
+          const segments = parseGroupSegments(msg.text);
+          const segmentsHtml = segments.map((seg, sIdx) => {
+            const isLastSeg = sIdx === segments.length - 1;
+            const segAvatar = seg.char ? buildCharAvatarHtml(seg.char, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
+            const segBubbleCls = seg.char ? seg.char.bubbleClass : defaultBubbleClass;
+            const segBadgeCls = seg.char ? seg.char.badgeClass : 'bg-slate-200/80 dark:bg-darkelevated border-slate-300 dark:border-darkborder text-slate-700 dark:text-slate-200';
+            const segBodyHtml = formatRoleplayTextHtml(seg.text, segBubbleCls, false, isStreamingThis && isLastSeg);
+
+            return (
+              '<div class="flex items-start gap-2.5 max-w-[94%]">' +
+                '<div class="mt-0.5 shrink-0">' + segAvatar + '</div>' +
+                '<div class="flex-1 min-w-0 space-y-1">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + segBadgeCls + '">' + escapeHtml(seg.displayName) + '</span>' +
+                  '</div>' +
+                  segBodyHtml +
+                  (isLastSeg ? actionsHtml : '') +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          return '<div class="space-y-3.5">' + segmentsHtml + '</div>';
+        }
+
+        // 1対1個別チャット：常にキャラのアイコン＋名前バッジをセット表示
+        const msgAvatar = buildCharAvatarHtml(char, 'w-9 h-9', 'text-base');
+        const senderName = char ? char.name : '';
+        const badgeCls = char ? char.badgeClass : 'bg-slate-200 dark:bg-darkelevated text-slate-700 dark:text-slate-200';
+        return (
+          '<div class="flex items-start gap-2.5 max-w-[94%]">' +
+            '<div class="mt-0.5 shrink-0">' + msgAvatar + '</div>' +
+            '<div class="flex-1 min-w-0 space-y-1">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + badgeCls + '">' + escapeHtml(senderName) + '</span>' +
+              '</div>' +
+              formatRoleplayTextHtml(msg.text, defaultBubbleClass, false, isStreamingThis) +
+              actionsHtml +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      container.innerHTML = html;
+      if (wasNearBottom) {
+        container.scrollTop = container.scrollHeight;
+      }
+      if (!preserveScrollCheck) {
+        lucide.createIcons();
+      }
+    }
+
+    function buildRoomSystemInstruction(room) {
+      const userBlock = '\n【ユーザー情報】\n名前: ' + state.userProfile.name + '\n設定: ' + state.userProfile.persona;
+      const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ（必ず維持すること）】\n' + room.memory.trim() : '';
+
+      if (room.isGroup) {
+        const allPrompts = state.characters.map(c => '### ' + c.name + '\n' + c.prompt).join('\n\n');
+        return (
+          'これは東北ずん子プロジェクトの7人全員が登場するグループロールプレイです。場面に合わせて2〜4人が自然に掛け合いをしてください。\n' +
+          '【最重要フォーマットルール（厳守）】\n' +
+          '・誰が行動・発言するかを明確にするため、キャラクターが切り替わるたびに必ず行頭に `【キャラクター名】`（例：`【ずんだもん】`、`【あんこもん】`、`【東北イタコ】`、`【東北ずん子】`、`【東北きりたん】`、`【四国めたん】`、`【中国うさぎ】`）を単独の行で出力すること。\n' +
+          '・その直後に改行して行動描写を `（ ）` で書き、さらに改行してセリフを `「 」` で書くこと。\n' +
+          '・別のキャラクターが話すときは必ず空行を入れてから新しい `【キャラクター名】` で始めること。\n\n' +
+          allPrompts + userBlock + memoryBlock
+        );
+      }
+      const char = getChar(room.id);
+      return (char ? char.prompt : '') + userBlock + memoryBlock;
+    }
+
+    function buildChatContents(room, excludeLastEmpty) {
+      const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
+      return list.slice(-24).map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }]
+      }));
+    }
+
+    function stopStreamingChat() {
+      if (uiState.abortController) {
+        uiState.abortController.abort();
+      }
+    }
+
+    async function sendChatMessage() {
+      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+      const input = document.getElementById('chatInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+
+      const room = state.rooms[uiState.activeRoomId];
+      room.messages.push({ role: 'user', text: text, time: formatTimeNow() });
+      input.value = '';
+      autoResizeTextarea(input);
+      closeSuggestions();
+      saveState();
+
+      await fetchAiReplyForRoom(room, null);
+    }
+
+    async function continueNarration() {
+      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+      const room = state.rooms[uiState.activeRoomId];
+      await fetchAiReplyForRoom(room, '（ユーザーは静かに見守っている。そのまま続けてキャラクターの次の行動・感情描写とセリフを描写してください）');
+    }
+
+    async function fetchAiReplyForRoom(room, extraUserInstruction) {
+      uiState.isGeneratingChat = true;
+      uiState.abortController = new AbortController();
+
+      // ストリーミング先の空メッセージを先に追加
+      room.messages.push({ role: 'model', text: '', time: formatTimeNow() });
+      const msgIdx = room.messages.length - 1;
+      uiState.streamingMsgIndex = msgIdx;
+      renderActiveRoom(false);
+
+      const contents = buildChatContents(room, true);
+      if (extraUserInstruction) {
+        contents.push({ role: 'user', parts: [{ text: extraUserInstruction }] });
+      }
+
+      try {
+        const finalText = await callGeminiStreamAPI(
+          contents,
+          buildRoomSystemInstruction(room),
+          function (partialText) {
+            room.messages[msgIdx].text = partialText;
+            renderActiveRoom(true);
+          },
+          uiState.abortController.signal
+        );
+        room.messages[msgIdx].text = (finalText || '').trim();
+        if (!room.messages[msgIdx].text) {
+          room.messages.pop();
+        }
+        saveState();
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          if (!room.messages[msgIdx].text.trim()) {
+            room.messages.pop();
+          }
+          saveState();
+          showToast('生成を停止しました');
+        } else {
+          if (!room.messages[msgIdx].text.trim()) {
+            room.messages.pop();
+          }
+          showToast('応答の生成に失敗しました。API設定を確認してください');
+        }
+      } finally {
+        uiState.isGeneratingChat = false;
+        uiState.abortController = null;
+        uiState.streamingMsgIndex = null;
+        renderActiveRoom(false);
+      }
+    }
+
+    async function regenerateLastMessage() {
+      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room.messages.length || room.messages[room.messages.length - 1].role !== 'model') return;
+      room.messages.pop();
+      saveState();
+      await fetchAiReplyForRoom(room, null);
+    }
+
+    function deleteMessage(idx) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      room.messages.splice(idx, 1);
+      saveState();
+      renderActiveRoom();
+      showToast('メッセージを削除しました');
+    }
+
+    function insertActionBrackets() {
+      const input = document.getElementById('chatInput');
+      if (!input) return;
+      const start = input.selectionStart || 0;
+      const end = input.selectionEnd || 0;
+      const val = input.value;
+      input.value = val.slice(0, start) + '（）' + val.slice(end);
+      input.focus();
+      input.setSelectionRange(start + 1, start + 1);
+      autoResizeTextarea(input);
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+    }
+
+    async function generateReplySuggestions() {
+      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+      const room = state.rooms[uiState.activeRoomId];
+      const panel = document.getElementById('suggestionsPanel');
+      const list = document.getElementById('suggestionsList');
+      panel.classList.remove('hidden');
+      list.innerHTML = '<div class="text-xs text-slate-400 py-1">返信候補を考え中...</div>';
+
+      try {
+        const schema = {
+          type: 'ARRAY',
+          items: { type: 'STRING' }
+        };
+        const recent = room.messages.slice(-6).map(m => (m.role === 'user' ? 'ユーザー: ' : 'キャラ: ') + m.text).join('\n');
+        const prompt = '以下のロールプレイ会話に続く、ユーザー側の魅力的な返信候補（行動描写（ ）＋セリフ「 」）を異なるニュアンスで3つJSON配列で提案してください。\n\n' + recent;
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ロールプレイの返信候補を提案するアシスタントです。', schema);
+        const arr = JSON.parse(raw);
+
+        list.innerHTML = (Array.isArray(arr) ? arr.slice(0, 3) : []).map((text, i) => {
+          return '<button data-sug-idx="' + i + '" class="w-full text-left p-2 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-xs leading-snug transition">' + escapeHtml(text) + '</button>';
+        }).join('');
+
+        list.querySelectorAll('button').forEach((btn, i) => {
+          btn.onclick = function () {
+            const input = document.getElementById('chatInput');
+            input.value = arr[i];
+            autoResizeTextarea(input);
+            closeSuggestions();
+            input.focus();
+          };
+        });
+      } catch (e) {
+        list.innerHTML = '<div class="text-xs text-rose-500 py-1">候補の生成に失敗しました</div>';
+      }
+    }
+
+    function closeSuggestions() {
+      const panel = document.getElementById('suggestionsPanel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. 設定・画像アイコン・モデル切替・データ管理
+    // =========================================================================
+    function renderModelSelector() {
+      const grid = document.getElementById('modelSelectorGrid');
+      if (!grid) return;
+      const currentId = getSelectedModelId();
+      grid.innerHTML = AVAILABLE_MODELS.map(m => {
+        const active = m.id === currentId;
+        const cardCls = active
+          ? 'bg-emerald-500/15 border-emerald-500 shadow-sm'
+          : 'bg-white dark:bg-darkbg border-slate-200 dark:border-darkborder hover:border-emerald-500/50';
+        const titleCls = active ? 'text-emerald-700 dark:text-emerald-300' : '';
+        const badgeCls = active ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-darkelevated text-slate-500 dark:text-slate-400';
+        return (
+          '<button onclick="selectModel(\'' + m.id + '\')" class="text-left p-2.5 rounded-xl border transition active:scale-[0.98] ' + cardCls + '">' +
+            '<div class="flex items-center justify-between gap-1.5">' +
+              '<span class="font-bold text-xs ' + titleCls + '">' + escapeHtml(m.label) + '</span>' +
+              '<span class="px-1.5 py-0.5 rounded-md text-[9px] font-semibold ' + badgeCls + '">' + escapeHtml(m.badge) + '</span>' +
+            '</div>' +
+            '<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">' + escapeHtml(m.desc) + '</p>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function renderSettingsTab() {
+      document.getElementById('settingUserName').value = state.userProfile.name || 'あなた';
+      document.getElementById('settingUserPersona').value = state.userProfile.persona || '';
+      document.getElementById('settingApiKey').value = localStorage.getItem(API_KEY_STORAGE) || '';
+
+      const userPreview = document.getElementById('settingUserAvatarPreview');
+      if (userPreview) {
+        userPreview.innerHTML = buildUserAvatarHtml('w-14 h-14', 'text-lg');
+      }
+
+      renderModelSelector();
+
+      const list = document.getElementById('charSettingsList');
+      if (list) {
+        list.innerHTML = state.characters.map(c => {
+          const resetBtn = c.avatarImage
+            ? '<button onclick="resetCharAvatar(\'' + c.id + '\')" class="py-1.5 px-2.5 rounded-xl bg-slate-200/70 dark:bg-darkbg hover:bg-rose-500/15 hover:text-rose-500 text-[11px] font-medium transition shrink-0">絵文字に戻す</button>'
+            : '';
+          return (
+            '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5">' +
+              '<div class="flex items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-3 min-w-0">' +
+                  buildCharAvatarHtml(c, 'w-11 h-11', 'text-lg') +
+                  '<div class="min-w-0">' +
+                    '<div class="font-bold text-sm truncate">' + escapeHtml(c.name) + '</div>' +
+                    '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<button onclick="openCharEditModal(\'' + c.id + '\')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-xs font-medium hover:border-emerald-500 shrink-0 transition">設定編集</button>' +
+              '</div>' +
+              '<div class="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-darkborder/70">' +
+                '<label class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">' +
+                  '<i data-lucide="image" class="w-3.5 h-3.5 text-emerald-500"></i>' +
+                  '<span>アイコン画像を設定</span>' +
+                  '<input type="file" accept="image/*" class="hidden" onchange="handleCharAvatarUpload(\'' + c.id + '\', event)">' +
+                '</label>' +
+                resetBtn +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function saveUserSettings() {
+      const name = (document.getElementById('settingUserName').value || '').trim() || 'あなた';
+      const persona = (document.getElementById('settingUserPersona').value || '').trim();
+      state.userProfile.name = name;
+      state.userProfile.persona = persona;
+      saveState();
+      refreshAllViews();
+      showToast('プロフィールを保存しました');
+    }
+
+    async function handleUserAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        state.userProfile.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        saveState();
+        refreshAllViews();
+        showToast('自分のアイコン画像を設定しました');
+      } catch (e) {
+        showToast('画像の読み込みに失敗しました');
+      }
+      event.target.value = '';
+    }
+
+    function resetUserAvatar() {
+      state.userProfile.avatarImage = null;
+      saveState();
+      refreshAllViews();
+      showToast('自分のアイコンを初期状態に戻しました');
+    }
+
+    async function handleCharAvatarUpload(charId, event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const char = getChar(charId);
+      if (!char) return;
+      try {
+        char.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        saveState();
+        refreshAllViews();
+        showToast(char.name + 'のアイコン画像を設定しました');
+      } catch (e) {
+        showToast('画像の読み込みに失敗しました');
+      }
+      event.target.value = '';
+    }
+
+    function resetCharAvatar(charId) {
+      const char = getChar(charId);
+      if (!char) return;
+      char.avatarImage = null;
+      saveState();
+      refreshAllViews();
+      showToast(char.name + 'のアイコンを絵文字に戻しました');
+    }
+
+    function refreshAllViews() {
+      renderTimeline();
+      if (uiState.activeRoomId) {
+        renderActiveRoom();
+      } else {
+        renderChatRoomList();
+      }
+      renderSettingsTab();
+    }
+
+    function saveApiKeySetting() {
+      const val = (document.getElementById('settingApiKey').value || '').trim();
+      if (val) {
+        localStorage.setItem(API_KEY_STORAGE, val);
+        showToast('カスタムAPIキーを保存しました');
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE);
+        showToast('APIキーを空欄（自動接続）に戻しました');
+      }
+    }
+
+    function exportJsonData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'zunzun_talk_sns_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップをエクスポートしました');
+    }
+
+    function importJsonData(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.characters || !parsed.rooms) throw new Error('Invalid format');
+          state = parsed;
+          saveState();
+          refreshAllViews();
+          showToast('データをインポートしました！');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // 10. モーダル・トースト制御
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openMemoryModal() {
+      if (!uiState.activeRoomId) return;
+      const room = state.rooms[uiState.activeRoomId];
+      document.getElementById('memoryTextarea').value = room.memory || '';
+      openModal('memoryModal');
+    }
+
+    function saveRoomMemory() {
+      if (!uiState.activeRoomId) return;
+      state.rooms[uiState.activeRoomId].memory = document.getElementById('memoryTextarea').value.trim();
+      saveState();
+      closeModal('memoryModal');
+      renderActiveRoom();
+      showToast('記憶メモを保存しました');
+    }
+
+    function openCharEditModal(charId) {
+      const char = getChar(charId);
+      if (!char) return;
+      uiState.editingCharId = charId;
+      document.getElementById('charEditModalTitle').textContent = char.name + ' の設定編集';
+      document.getElementById('editCharDesc').value = char.shortDesc || '';
+      document.getElementById('editCharPrompt').value = char.prompt || '';
+      openModal('charEditModal');
+    }
+
+    function saveCharEditModal() {
+      const char = getChar(uiState.editingCharId);
+      if (!char) return;
+      char.shortDesc = document.getElementById('editCharDesc').value.trim();
+      char.prompt = document.getElementById('editCharPrompt').value.trim();
+      saveState();
+      closeModal('charEditModal');
+      refreshAllViews();
+      showToast(char.name + 'の設定を保存しました');
+    }
+
+    function openMsgEditModal(idx) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room || !room.messages[idx]) return;
+      uiState.editingMsgIndex = idx;
+      document.getElementById('msgEditTextarea').value = room.messages[idx].text;
+      openModal('msgEditModal');
+    }
+
+    function saveMsgEdit() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room || uiState.editingMsgIndex === null) return;
+      const val = document.getElementById('msgEditTextarea').value.trim();
+      if (val) {
+        room.messages[uiState.editingMsgIndex].text = val;
+        saveState();
+        renderActiveRoom();
+        showToast('メッセージを更新しました');
+      }
+      closeModal('msgEditModal');
+    }
+
+    function openConfirmModal(title, body, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalBody').textContent = body;
+      const okBtn = document.getElementById('confirmModalOkBtn');
+      okBtn.onclick = function () {
+        closeModal('confirmModal');
+        if (typeof onOk === 'function') onOk();
+      };
+      openModal('confirmModal');
+    }
+
+    function requestResetRoom() {
+      if (!uiState.activeRoomId) return;
+      openConfirmModal('トークをリセット', 'このルームの会話履歴を最初の挨拶に戻しますか？（記憶メモは残ります）', function () {
+        const room = state.rooms[uiState.activeRoomId];
+        const char = room.isGroup ? null : getChar(room.id);
+        const firstText = room.isGroup
+          ? '【ずんだもん】\n（リビングに7人が集まり、お茶とお菓子を囲んでワイワイと盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！キミも来たのだ！ちょうどみんなでお話ししてたところなのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」'
+          : (char ? char.greeting : '「こんにちは！」');
+        room.messages = [{ role: 'model', text: firstText, time: formatTimeNow() }];
+        saveState();
+        renderActiveRoom();
+        showToast('トークをリセットしました');
+      });
+    }
+
+    function requestResetAllData() {
+      openConfirmModal('全データを初期化', 'すべての会話履歴・SNS投稿・画像アイコン・編集したプロンプトを初期状態に戻します。よろしいですか？', function () {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        saveState();
+        uiState.activeRoomId = null;
+        refreshAllViews();
+        showToast('全データを初期状態に戻しました');
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const txt = document.getElementById('toastText');
+      if (!toast || !txt) return;
+      txt.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 11. 起動処理
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', function () {
+      initTheme();
+      loadState();
+      updateModelBadges();
+      renderTimeline();
+      renderChatRoomList();
+      renderSettingsTab();
+      lucide.createIcons();
+
+      const chatInput = document.getElementById('chatInput');
+      if (chatInput) {
+        chatInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            sendChatMessage();
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
