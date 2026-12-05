@@ -39,7 +39,7 @@
     .action-prose {
       font-family: "Noto Serif JP", serif;
       font-style: italic;
-      line-height: 1.75;
+      line-height: 1.6;
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(8px); }
@@ -126,14 +126,6 @@
           </div>
         </div>
 
-        <!-- タイムライン読み込みインジケーター -->
-        <div id="timelineLoading" class="hidden px-4 py-3 border-b border-slate-200 dark:border-darkborder bg-emerald-500/5 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
-          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
-          <span class="w-2 h-2 rounded-full bg-emerald-500 typing-dot"></span>
-          <span id="timelineLoadingText">みんなの反応を生成中...</span>
-        </div>
-
         <!-- 投稿リスト -->
         <div id="timelineList" class="divide-y divide-slate-200 dark:divide-darkborder"></div>
       </div>
@@ -144,8 +136,12 @@
 
       <!-- チャットルーム一覧ビュー -->
       <div id="chatListView" class="flex-1 overflow-y-auto p-3.5 space-y-2.5">
-        <div class="px-1 flex items-center justify-between">
-          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">トークルーム一覧（並行進行OK）</h2>
+        <div class="px-1 flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">トークルーム一覧</h2>
+          <button onclick="openCreateRoomModal()" class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>新しいトーク作成</span>
+          </button>
         </div>
         <div id="chatRoomListContainer" class="space-y-2"></div>
       </div>
@@ -162,13 +158,16 @@
             <div id="roomHeaderAvatar" class="shrink-0"></div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <h2 id="roomHeaderName" class="font-bold text-sm truncate">キャラ名</h2>
+                <h2 id="roomHeaderName" class="font-bold text-xs sm:text-sm truncate">キャラ名</h2>
                 <span class="active-model-badge px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold shrink-0">4 Hydrogen</span>
               </div>
-              <p id="roomHeaderSub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">関係性</p>
+              <p id="roomHeaderSub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">関係性</p>
             </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button onclick="openRoomStatusModal()" title="ステータス・機嫌を確認" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition">
+              <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
+            </button>
             <button onclick="openMemoryModal()" title="記憶メモ" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition relative">
               <i data-lucide="pin" class="w-4 h-4"></i>
               <span id="memoryBadgeDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
@@ -179,8 +178,8 @@
           </div>
         </div>
 
-        <!-- メッセージ表示エリア -->
-        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-4"></div>
+        <!-- メッセージ表示エリア（完全手動スクロール） -->
+        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto px-3 py-3 space-y-3"></div>
 
         <!-- 返信候補（3択）バー -->
         <div id="suggestionsPanel" class="hidden px-3 py-2 border-t border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-darkcard space-y-1.5 shrink-0">
@@ -209,7 +208,7 @@
           </div>
 
           <div class="flex items-end gap-2">
-            <textarea id="chatInput" rows="1" placeholder="メッセージや（ ）行動を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 resize-none max-h-28" oninput="autoResizeTextarea(this)"></textarea>
+            <textarea id="chatInput" rows="1" placeholder="メッセージや（ ）行動を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 resize-none max-h-28" oninput="autoResizeTextarea(this)"></textarea>
             <button id="btnSendChat" onclick="sendChatMessage()" class="w-10 h-10 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95" aria-label="送信">
               <i data-lucide="send" class="w-4 h-4"></i>
             </button>
@@ -222,7 +221,23 @@
       </div>
     </section>
 
-    <!-- ==================== タブ3: 設定・キャラ編集・モデル切替 ==================== -->
+    <!-- ==================== タブ3: 通知欄 ==================== -->
+    <section id="tab-notifications" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-darkborder bg-slate-50/80 dark:bg-darkcard/60 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">SNSの返信・キャラからの連絡</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="triggerProactiveContact(true)" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition active:scale-95">
+            📩 連絡を待つ
+          </button>
+          <button onclick="clearAllNotifications()" class="px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-medium transition">
+            全消去
+          </button>
+        </div>
+      </div>
+      <div id="notificationsList" class="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-darkborder"></div>
+    </section>
+
+    <!-- ==================== タブ4: 設定・キャラ編集・モデル切替 ==================== -->
     <section id="tab-settings" class="hidden flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 pb-8">
 
       <!-- ユーザープロフィール設定 -->
@@ -292,6 +307,15 @@
           <div id="modelSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
 
+        <!-- キャラからの自動連絡 ON/OFF（節約リミッター付き） -->
+        <div class="pt-3 border-t border-slate-200 dark:border-darkborder flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">キャラからの自動連絡</div>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">操作がないとキャラから連絡が届きます（放置時は最大2通で自動停止）</p>
+          </div>
+          <button id="toggleAutoContactBtn" onclick="toggleAutoContact()" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition active:scale-95">ON</button>
+        </div>
+
         <!-- カスタムAPIキー -->
         <div class="pt-3 border-t border-slate-200 dark:border-darkborder space-y-1.5">
           <label class="block text-xs text-slate-500 dark:text-slate-400">カスタム Gemini API Key（任意・通常は空欄で動作）</label>
@@ -321,7 +345,7 @@
     </section>
 
     <!-- ==================== 下部固定ボトムナビゲーション ==================== -->
-    <nav id="bottomNav" class="h-16 border-t border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 backdrop-blur-md grid grid-cols-3 shrink-0 z-20">
+    <nav id="bottomNav" class="h-16 border-t border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 backdrop-blur-md grid grid-cols-4 shrink-0 z-20">
       <button onclick="switchMainTab('timeline')" id="nav-timeline" class="flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400 transition">
         <i data-lucide="home" class="w-5 h-5"></i>
         <span class="text-[10px] font-bold">タイムライン</span>
@@ -329,6 +353,13 @@
       <button onclick="switchMainTab('chat')" id="nav-chat" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="message-circle" class="w-5 h-5"></i>
         <span class="text-[10px] font-bold">チャット</span>
+      </button>
+      <button onclick="switchMainTab('notifications')" id="nav-notifications" class="relative flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+        <div class="relative">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notifUnreadBadge" class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </div>
+        <span class="text-[10px] font-bold">通知</span>
       </button>
       <button onclick="switchMainTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
@@ -414,6 +445,65 @@
       </div>
     </div>
 
+    <!-- 5. 新規カスタムトークルーム作成モーダル -->
+    <div id="createRoomModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="message-square-plus" class="w-4 h-4 text-emerald-500"></i>
+            <span>新しいトークルームを作成</span>
+          </h3>
+          <button onclick="closeModal('createRoomModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-500 dark:text-slate-400 mb-1">ルーム名（空欄ならメンバー名から自動設定）</label>
+            <input id="newRoomNameInput" type="text" placeholder="例：妖精コンビと秘密基地、放課後の部室" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-slate-500 dark:text-slate-400 mb-1">シチュエーション・最初の場面（任意）</label>
+            <input id="newRoomSceneInput" type="text" placeholder="例：イタコがお出かけして、ずんだもんとあんこもんだけがいるリビング" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-slate-500 dark:text-slate-400">参加メンバーを選択（1〜7人）</label>
+              <button onclick="toggleSelectAllRoomMembers()" class="text-[11px] text-emerald-500 font-semibold">全員選択/解除</button>
+            </div>
+            <div id="newRoomMemberPicker" class="grid grid-cols-1 gap-1.5"></div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 shrink-0 pt-1">
+          <button onclick="closeModal('createRoomModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="confirmCreateCustomRoom()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">作成して開く</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. キャラクターパラメータ＆状態確認・手動調整モーダル -->
+    <div id="statusModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
+            <span>キャラクター状態・パラメータ</span>
+          </h3>
+          <button onclick="closeModal('statusModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <!-- キャラ切り替えチップ -->
+        <div id="statusCharTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 shrink-0"></div>
+        <!-- ステータス本体 -->
+        <div id="statusModalBody" class="flex-1 overflow-y-auto space-y-3 pr-0.5 text-xs"></div>
+        <div class="flex justify-between items-center gap-2 shrink-0 pt-1 border-t border-slate-200 dark:border-darkborder">
+          <button onclick="resetSelectedCharDynamicStats()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-semibold transition">状態を初期値へ</button>
+          <button onclick="closeModal('statusModal')" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- トースト通知 -->
     <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
       <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
@@ -460,6 +550,69 @@
         desc: '低コストでSNS大量生成や長話に最適'
       }
     ];
+
+    // 固定・性格パラメータ（16項目）定義
+    const FIXED_PARAM_KEYS = [
+      { key: '知性', label: '① 知性' },
+      { key: '学習能力', label: '② 学習能力' },
+      { key: '好奇心', label: '③ 好奇心' },
+      { key: '明るさ', label: '④ 明るさ' },
+      { key: '活発さ', label: '⑤ 活発さ' },
+      { key: '素直さ', label: '⑥ 素直さ' },
+      { key: 'わがまま度', label: '⑦ わがまま度' },
+      { key: 'プライド', label: '⑧ プライド' },
+      { key: '負けず嫌い', label: '⑨ 負けず嫌い' },
+      { key: '社交性', label: '⑩ 社交性' },
+      { key: '甘えん坊度', label: '⑪ 甘えん坊度' },
+      { key: '感情の起伏', label: '⑫ 感情の起伏' },
+      { key: '忍耐力', label: '⑬ 忍耐力' },
+      { key: '自立性', label: '⑭ 自立性' },
+      { key: '生活能力', label: '⑮ 生活能力' },
+      { key: '金銭感覚', label: '⑯ 金銭感覚' }
+    ];
+
+    const DEFAULT_FIXED_PARAMS = {
+      zundamon: { 知性: 25, 学習能力: 25, 好奇心: 100, 明るさ: 100, 活発さ: 100, 素直さ: 20, わがまま度: 90, プライド: 75, 負けず嫌い: 75, 社交性: 50, 甘えん坊度: 80, 感情の起伏: 100, 忍耐力: 25, 自立性: 25, 生活能力: 50, 金銭感覚: 50 },
+      ankomon:  { 知性: 40, 学習能力: 40, 好奇心: 75, 明るさ: 90, 活発さ: 90, 素直さ: 50, わがまま度: 75, プライド: 100, 負けず嫌い: 100, 社交性: 50, 甘えん坊度: 50, 感情の起伏: 90, 忍耐力: 40, 自立性: 50, 生活能力: 50, 金銭感覚: 50 },
+      zunko:    { 知性: 80, 学習能力: 80, 好奇心: 75, 明るさ: 80, 活発さ: 80, 素直さ: 80, わがまま度: 25, プライド: 50, 負けず嫌い: 50, 社交性: 80, 甘えん坊度: 75, 感情の起伏: 50, 忍耐力: 80, 自立性: 80, 生活能力: 80, 金銭感覚: 50 },
+      itako:    { 知性: 90, 学習能力: 90, 好奇心: 50, 明るさ: 75, 活発さ: 60, 素直さ: 80, わがまま度: 10, プライド: 25, 負けず嫌い: 10, 社交性: 90, 甘えん坊度: 75, 感情の起伏: 25, 忍耐力: 80, 自立性: 90, 生活能力: 100, 金銭感覚: 90 },
+      kiritan:  { 知性: 50, 学習能力: 80, 好奇心: 70, 明るさ: 40, 活発さ: 25, 素直さ: 40, わがまま度: 50, プライド: 80, 負けず嫌い: 50, 社交性: 10, 甘えん坊度: 90, 感情の起伏: 25, 忍耐力: 50, 自立性: 10, 生活能力: 10, 金銭感覚: 30 },
+      metan:    { 知性: 70, 学習能力: 70, 好奇心: 70, 明るさ: 75, 活発さ: 50, 素直さ: 70, わがまま度: 20, プライド: 75, 負けず嫌い: 75, 社交性: 80, 甘えん坊度: 60, 感情の起伏: 40, 忍耐力: 90, 自立性: 100, 生活能力: 100, 金銭感覚: 100 },
+      usagi:    { 知性: 100, 学習能力: 95, 好奇心: 30, 明るさ: 20, 活発さ: 20, 素直さ: 90, わがまま度: 10, プライド: 10, 負けず嫌い: 20, 社交性: 60, 甘えん坊度: 50, 感情の起伏: 10, 忍耐力: 80, 自立性: 80, 生活能力: 50, 金銭感覚: 50 }
+    };
+
+    // 変動・状態パラメータ（14項目）定義
+    const DYNAMIC_STAT_GROUPS = [
+      {
+        title: '感情状態',
+        keys: ['喜び', '怒り', '悲しみ', '不安', '嫉妬'],
+        color: 'bg-amber-500'
+      },
+      {
+        title: '身体状態',
+        keys: ['空腹', '疲労', '眠気', '体調', '精神状態'],
+        color: 'bg-sky-500'
+      },
+      {
+        title: '対人関係',
+        keys: ['好感度', '信頼度', '親密度', '警戒度'],
+        color: 'bg-rose-500'
+      }
+    ];
+
+    const ALL_DYNAMIC_STAT_KEYS = ['喜び', '怒り', '悲しみ', '不安', '嫉妬', '空腹', '疲労', '眠気', '体調', '精神状態', '好感度', '信頼度', '親密度', '警戒度'];
+
+    function createDefaultDynamicStats(charId) {
+      const base = {
+        喜び: 55, 怒り: 5, 悲しみ: 5, 不安: 10, 嫉妬: 5,
+        空腹: 30, 疲労: 15, 眠気: 15, 体調: 85, 精神状態: 80,
+        好感度: 65, 信頼度: 65, 親密度: 60, 警戒度: 10
+      };
+      if (charId === 'ankomon') { base.警戒度 = 25; base.嫉妬 = 15; }
+      if (charId === 'kiritan') { base.眠気 = 35; base.疲労 = 25; }
+      if (charId === 'usagi')   { base.眠気 = 40; base.感情 = undefined; }
+      return base;
+    }
 
     const DEFAULT_CHARACTERS = [
       {
@@ -675,9 +828,15 @@
         persona: 'ずん子やみんなと仲の良い友達。',
         avatarImage: null
       },
+      settings: {
+        autoContactEnabled: true,
+        unansweredAutoCount: 0,
+        lastActiveTs: Date.now()
+      },
       characters: [],
       rooms: {},
-      posts: []
+      posts: [],
+      notifications: []
     };
 
     let uiState = {
@@ -686,8 +845,10 @@
       replyingPostId: null,
       isGeneratingChat: false,
       isGeneratingTimeline: false,
+      isGeneratingAutoContact: false,
       editingCharId: null,
       editingMsgIndex: null,
+      statusModalCharId: 'zundamon',
       confirmCallback: null,
       abortController: null,
       streamingMsgIndex: null
@@ -697,16 +858,25 @@
     // 3. 初期化・保存・読み込み
     // =========================================================================
     function createDefaultState() {
-      const chars = JSON.parse(JSON.stringify(DEFAULT_CHARACTERS));
+      const chars = JSON.parse(JSON.stringify(DEFAULT_CHARACTERS)).map(c => {
+        c.fixedParams = Object.assign({}, DEFAULT_FIXED_PARAMS[c.id] || {});
+        c.dynamicStats = createDefaultDynamicStats(c.id);
+        return c;
+      });
+      const allIds = chars.map(c => c.id);
       const rooms = {
         group: {
           id: 'group',
+          name: '🏠 みんなでグループトーク',
+          sub: '7人全員が掛け合いする賑やかルーム',
           isGroup: true,
+          isCustom: false,
+          members: allIds,
           memory: '',
           messages: [
             {
               role: 'model',
-              text: '【ずんだもん】\n（今日はみんなで遊ぶ約束の日。東北家のリビングにめたんやうさぎも遊びに来ていて、お茶とお菓子を囲んで賑やかに盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！マスターも来たのだ！今日はめたんもうさぎも遊びに来てて、みんなでワイワイしてるのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」',
+              text: '【ずんだもん】\n（枝豆耳をピコピコ揺らしながら駆け寄ってくる）\n\n「あ、マスター来たのだ！今日はめたんもうさぎも来てるのだ！」\n\n【東北ずん子】\n（ずんだ餅のお盆をニコニコと差し出す）\n\n「ちょうどできたてだよ！みんなで食べよう！」',
               time: formatTimeNow()
             }
           ]
@@ -715,12 +885,16 @@
       chars.forEach(c => {
         rooms[c.id] = {
           id: c.id,
+          name: c.name,
+          sub: c.shortDesc,
           isGroup: false,
+          isCustom: false,
+          members: [c.id],
           memory: '',
           messages: [
             {
               role: 'model',
-              text: c.greeting,
+              text: '【' + c.name + '】\n' + c.greeting,
               time: formatTimeNow()
             }
           ]
@@ -732,9 +906,15 @@
           persona: 'ずん子やみんなと仲の良い友達。',
           avatarImage: null
         },
+        settings: {
+          autoContactEnabled: true,
+          unansweredAutoCount: 0,
+          lastActiveTs: Date.now()
+        },
         characters: chars,
         rooms: rooms,
-        posts: JSON.parse(JSON.stringify(INITIAL_POSTS))
+        posts: JSON.parse(JSON.stringify(INITIAL_POSTS)),
+        notifications: []
       };
     }
 
@@ -743,26 +923,53 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           state = createDefaultState();
+          applyTimeBasedStatDrift();
           saveState();
           return;
         }
         const parsed = JSON.parse(raw);
         const def = createDefaultState();
         state.userProfile = Object.assign({}, def.userProfile, parsed.userProfile || {});
+        state.settings = Object.assign({}, def.settings, parsed.settings || {});
         state.characters = Array.isArray(parsed.characters) && parsed.characters.length ? parsed.characters : def.characters;
         state.rooms = parsed.rooms || def.rooms;
         state.posts = Array.isArray(parsed.posts) ? parsed.posts : def.posts;
+        state.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
 
-        // 足りないルームがあれば補完
+        // キャラごとのパラメータ・状態補完
+        state.characters.forEach(c => {
+          if (!c.fixedParams) {
+            c.fixedParams = Object.assign({}, DEFAULT_FIXED_PARAMS[c.id] || {});
+          }
+          if (!c.dynamicStats) {
+            c.dynamicStats = createDefaultDynamicStats(c.id);
+          } else {
+            const base = createDefaultDynamicStats(c.id);
+            ALL_DYNAMIC_STAT_KEYS.forEach(k => {
+              if (typeof c.dynamicStats[k] !== 'number') c.dynamicStats[k] = base[k];
+            });
+          }
+        });
+
+        // ルーム補完（members配列など）
         if (!state.rooms.group) state.rooms.group = def.rooms.group;
+        if (!Array.isArray(state.rooms.group.members)) {
+          state.rooms.group.members = state.characters.map(c => c.id);
+        }
         state.characters.forEach(c => {
           if (!state.rooms[c.id]) {
             state.rooms[c.id] = {
               id: c.id,
+              name: c.name,
+              sub: c.shortDesc,
               isGroup: false,
+              isCustom: false,
+              members: [c.id],
               memory: '',
-              messages: [{ role: 'model', text: c.greeting || '「こんにちは！」', time: formatTimeNow() }]
+              messages: [{ role: 'model', text: '【' + c.name + '】\n' + (c.greeting || '「こんにちは！」'), time: formatTimeNow() }]
             };
+          } else if (!Array.isArray(state.rooms[c.id].members)) {
+            state.rooms[c.id].members = [c.id];
           }
         });
 
@@ -777,9 +984,109 @@
         if (state.rooms.group && state.rooms.group.messages && state.rooms.group.messages[0]) {
           state.rooms.group.messages[0].text = state.rooms.group.messages[0].text.replace('あ！キミも来たのだ！', 'あ！マスターも来たのだ！');
         }
+
+        applyTimeBasedStatDrift();
       } catch (e) {
         state = createDefaultState();
       }
+    }
+
+    // 時間帯に応じた身体状態（空腹・眠気）のゆるやかな自然連動
+    function applyTimeBasedStatDrift() {
+      const hour = new Date().getHours();
+      state.characters.forEach(c => {
+        if (!c.dynamicStats) return;
+        if (hour >= 11 && hour <= 13 || hour >= 18 && hour <= 20) {
+          c.dynamicStats.空腹 = Math.min(100, Math.max(c.dynamicStats.空腹, 55));
+        }
+        if (hour >= 23 || hour <= 5) {
+          c.dynamicStats.眠気 = Math.min(100, Math.max(c.dynamicStats.眠気, 65));
+        }
+      });
+    }
+
+    // 現実の日時・季節・誕生日などのコンテキスト生成
+    function buildRealtimeWorldContext() {
+      const now = new Date();
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const dow = days[now.getDay()];
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const season = (m >= 3 && m <= 5) ? '春' : (m >= 6 && m <= 8) ? '夏' : (m >= 9 && m <= 11) ? '秋' : '冬';
+
+      const birthdays = [
+        { m: 12, d: 5, text: 'ずんだもんの誕生日（12月5日）' },
+        { m: 10, d: 27, text: '東北ずん子の誕生日（10月27日）' },
+        { m: 6, d: 24, text: '東北イタコの誕生日（6月24日）' },
+        { m: 2, d: 13, text: '東北きりたんの誕生日（2月13日）' },
+        { m: 8, d: 2, text: '四国めたんの誕生日（8月2日）' },
+        { m: 7, d: 3, text: '中国うさぎの誕生日（7月3日）' }
+      ];
+      const todayEvents = birthdays.filter(b => b.m === m && b.d === d).map(b => b.text);
+      const eventLine = todayEvents.length
+        ? '★今日は特別な記念日：' + todayEvents.join('、') + '！（聞かれたら必ず気づいて喜んだり祝ったりすること）'
+        : '※もしユーザーから「今日（〇月〇日）は何の日？」と特定の日付を聞かれた場合も、キャラの誕生日（ずんだもん12/5、ずん子10/27、イタコ6/24、きりたん2/13、めたん8/2、うさぎ7/3）や現実の祝日・記念日をちゃんと把握して自然に答えること。';
+
+      return (
+        '【現実の日時・一般知識（必ず把握すること）】\n' +
+        '・現在の日時：' + y + '年' + m + '月' + d + '日(' + dow + ') ' + hh + ':' + mm + '（季節：' + season + '）\n' +
+        '・現実世界の一般的な常識・季節・イベント・ニュースの基礎知識はある程度理解した上で、キャラクターらしく自然に会話すること。\n' +
+        eventLine
+      );
+    }
+
+    // キャラクターの固定・変動パラメータをコンパクトなプロンプト文へ変換
+    function buildCharParamsPromptBlock(char) {
+      if (!char) return '';
+      const fp = char.fixedParams || DEFAULT_FIXED_PARAMS[char.id] || {};
+      const ds = char.dynamicStats || createDefaultDynamicStats(char.id);
+      const fixedStr = FIXED_PARAM_KEYS.map(item => item.key + fp[item.key]).join(' / ');
+      const dynStr = ALL_DYNAMIC_STAT_KEYS.map(k => k + ':' + ds[k]).join(', ');
+      return (
+        '【' + char.name + 'のパラメータ（0=皆無〜100=非常に高い。言動や機嫌に必ず反映すること）】\n' +
+        '・固定性格：' + fixedStr + '\n' +
+        '・現在の状態：' + dynStr
+      );
+    }
+
+    // AI出力の末尾タグ [STAT: id 項目+値 ...] を解析して状態パラメータへ反映
+    function applyStatTagsFromText(text) {
+      const regex = /\[STAT:\s*([^\]]+)\]/gi;
+      let match;
+      let changed = false;
+      while ((match = regex.exec(String(text || ''))) !== null) {
+        const tokens = match[1].trim().split(/\s+/);
+        if (tokens.length < 2) continue;
+        const char = resolveCharacterByName(tokens[0]) || getChar(tokens[0].toLowerCase());
+        if (!char || !char.dynamicStats) continue;
+        for (let i = 1; i < tokens.length; i++) {
+          const m = tokens[i].match(/^([^\+\-=]+)([\+\-=])(\d+)$/);
+          if (!m) continue;
+          const key = m[1].trim();
+          const op = m[2];
+          const val = parseInt(m[3], 10);
+          if (ALL_DYNAMIC_STAT_KEYS.indexOf(key) === -1 || isNaN(val)) continue;
+          let cur = typeof char.dynamicStats[key] === 'number' ? char.dynamicStats[key] : 50;
+          if (op === '+') cur += val;
+          else if (op === '-') cur -= val;
+          else cur = val;
+          char.dynamicStats[key] = Math.max(0, Math.min(100, cur));
+          changed = true;
+        }
+      }
+      if (changed) saveState();
+      return changed;
+    }
+
+    // 表示用に隠しタグ [STAT:...] を完全除去（ストリーミング途中の未閉じタグも隠す）
+    function stripHiddenStatTags(text) {
+      return String(text || '')
+        .replace(/\[STAT:[^\]]*\]/gi, '')
+        .replace(/\[STAT:[^\]]*$/gi, '')
+        .trim();
     }
 
     function saveState() {
@@ -856,6 +1163,21 @@
 
     // チャット欄のキャラクター共通セリフ枠（ダーク：黒色 / ライト：白色）
     const UNIFIED_CHAR_BUBBLE_CLASS = 'bg-white dark:bg-black border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100';
+
+    // チャットの会話テンポ・文字数・ト書き・場面把握の共通ルール
+    const CHAT_STYLE_AND_PACING_RULE =
+      '【会話スタイル・文字数・テンポの絶対ルール（厳守）】\n' +
+      '1. **説明口調の禁止**：解説やナレーションのような硬い説明口調は使わず、目の前の人に自然に話しかけるような生きた掛け合いにすること。\n' +
+      '2. **文字数制限**：\n' +
+      '   - 1つのセリフ（「 」内）は **最大40文字以内** に短くテンポよくまとめること。\n' +
+      '   - 1つのト書き（（ ）内）は **最大80文字以内** にすること。\n' +
+      '3. **ト書きを増やす**：仕草・視線・耳の動き・距離感・場の空気などのト書きを多めに入れること。キャラに紐づかない情景・全体の動きだけの単独ブロックとして `【ト書き】` を使ってもよい。\n' +
+      '4. **連続掛け合い（1〜15ブロック）**：1ターンの返答は短くした分、**1回〜最大15回**まで自由にブロックを連続させて掛け合ってよい。同じキャラクターが連続で何度喋ってもよいし、途中で `【ト書き】` を挟んでもよい。\n' +
+      '   （例：`【ずんだもん】` → `【あんこもん】` → `【ト書き】` → `【あんこもん】` → `【ずんだもん】`）\n' +
+      '5. **場面にいるキャラの厳密な把握**：会話の流れから「今その場に誰がいるか（例：イタコがお出かけしてずんだもん・あんこもんだけが残っている等）」を常に正確に把握し、**その場にいないキャラクターは絶対に発言・登場させないこと**。\n' +
+      '6. **パラメータ連動と隠し更新タグ**：\n' +
+      '   - 各キャラの固定パラメータ（性格）と現在の状態パラメータ（機嫌・空腹・眠気・好感度など）を態度やセリフにリアルに反映すること。\n' +
+      '   - 返答の一番最後に、会話で変化した状態パラメータがあれば `[STAT: キャラid 項目+数値 項目-数値]` の形式で1〜3行だけ追記すること（例：`[STAT: zundamon 喜び+8 空腹-15 好感度+3]`）。項目名は 喜び/怒り/悲しみ/不安/嫉妬/空腹/疲労/眠気/体調/精神状態/好感度/信頼度/親密度/警戒度 のみ使用。変化がなければ省略可。';
 
     // =========================================================================
     // 4. テーマ・モデル・アバター共通ヘルパー（バッククォートのネスト禁止）
@@ -1100,7 +1422,7 @@
     // =========================================================================
     function switchMainTab(tabName) {
       uiState.activeTab = tabName;
-      ['timeline', 'chat', 'settings'].forEach(t => {
+      ['timeline', 'chat', 'notifications', 'settings'].forEach(t => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.classList.toggle('hidden', t !== tabName);
         const nav = document.getElementById('nav-' + t);
@@ -1123,18 +1445,231 @@
         renderTimeline();
       } else if (tabName === 'chat') {
         title.textContent = 'トークルーム';
-        sub.textContent = '7人＋グループ並行チャット';
+        sub.textContent = 'カスタム＆並行ロールプレイ';
         if (uiState.activeRoomId) {
           renderActiveRoom();
         } else {
           renderChatRoomList();
         }
+      } else if (tabName === 'notifications') {
+        title.textContent = '通知';
+        sub.textContent = 'SNSの返信・キャラからの連絡';
+        markAllNotificationsRead();
+        renderNotificationsTab();
       } else {
         title.textContent = 'キャラ設定・管理';
-        sub.textContent = 'アイコン・プロンプト・AIモデル';
+        sub.textContent = 'アイコン・プロンプト・パラメータ';
         renderSettingsTab();
       }
       lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6.5. 通知システム ＆ キャラからの自発的連絡（自動連絡）
+    // =========================================================================
+    function addNotification(notif) {
+      const item = {
+        id: 'notif_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type: notif.type || 'sns_reply', // 'sns_reply' | 'sns_like' | 'chat_contact' | 'sns_buzz'
+        authorId: notif.authorId || 'zundamon',
+        title: notif.title || '',
+        body: notif.body || '',
+        targetPostId: notif.targetPostId || null,
+        targetRoomId: notif.targetRoomId || null,
+        time: formatTimeNow(),
+        read: uiState.activeTab === 'notifications'
+      };
+      state.notifications.unshift(item);
+      if (state.notifications.length > 80) {
+        state.notifications = state.notifications.slice(0, 80);
+      }
+      saveState();
+      updateNotificationBadge();
+      if (uiState.activeTab === 'notifications') {
+        renderNotificationsTab();
+      }
+    }
+
+    function updateNotificationBadge() {
+      const badge = document.getElementById('notifUnreadBadge');
+      if (!badge) return;
+      const unread = state.notifications.filter(n => !n.read).length;
+      if (unread > 0) {
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function markAllNotificationsRead() {
+      let changed = false;
+      state.notifications.forEach(n => {
+        if (!n.read) { n.read = true; changed = true; }
+      });
+      if (changed) saveState();
+      updateNotificationBadge();
+    }
+
+    function clearAllNotifications() {
+      state.notifications = [];
+      saveState();
+      updateNotificationBadge();
+      renderNotificationsTab();
+      showToast('通知をすべて消去しました');
+    }
+
+    function renderNotificationsTab() {
+      const list = document.getElementById('notificationsList');
+      if (!list) return;
+      if (!state.notifications.length) {
+        list.innerHTML = '<div class="p-10 text-center text-xs text-slate-400">まだ通知はありません。<br>SNSに投稿したり、しばらく待つとキャラから連絡が届きます。</div>';
+        return;
+      }
+      list.innerHTML = state.notifications.map(n => {
+        const char = getChar(n.authorId);
+        const avatarHtml = char ? buildCharAvatarHtml(char, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
+        const typeBadge = n.type === 'chat_contact'
+          ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[9px] font-bold">チャット連絡</span>'
+          : (n.type === 'sns_buzz'
+            ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-bold">バズ通知</span>'
+            : '<span class="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-300 text-[9px] font-bold">SNS返信</span>');
+        return (
+          '<button onclick="openNotificationTarget(\'' + n.id + '\')" class="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-darkcard/70 flex items-start gap-2.5 transition">' +
+            avatarHtml +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  typeBadge +
+                  '<span class="font-bold text-xs truncate">' + escapeHtml(n.title) + '</span>' +
+                '</div>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(n.time || '') + '</span>' +
+              '</div>' +
+              '<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">' + escapeHtml(n.body) + '</p>' +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function openNotificationTarget(notifId) {
+      const n = state.notifications.find(item => item.id === notifId);
+      if (!n) return;
+      if (n.targetRoomId && state.rooms[n.targetRoomId]) {
+        switchMainTab('chat');
+        openChatRoom(n.targetRoomId);
+      } else {
+        switchMainTab('timeline');
+      }
+    }
+
+    function recordUserActivity() {
+      if (!state.settings) state.settings = { autoContactEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
+      state.settings.lastActiveTs = Date.now();
+      state.settings.unansweredAutoCount = 0;
+    }
+
+    function toggleAutoContact() {
+      if (!state.settings) state.settings = { autoContactEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
+      state.settings.autoContactEnabled = !state.settings.autoContactEnabled;
+      saveState();
+      renderAutoContactToggle();
+      showToast('キャラからの自動連絡を ' + (state.settings.autoContactEnabled ? 'ON' : 'OFF') + ' にしました');
+    }
+
+    function renderAutoContactToggle() {
+      const btn = document.getElementById('toggleAutoContactBtn');
+      if (!btn) return;
+      const enabled = !!(state.settings && state.settings.autoContactEnabled);
+      btn.textContent = enabled ? 'ON' : 'OFF';
+      btn.className = enabled
+        ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold shrink-0 transition active:scale-95'
+        : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-400 text-xs font-bold shrink-0 transition active:scale-95';
+    }
+
+    // キャラから自発的にチャット連絡が来る処理（放置時は最大2通で自動停止）
+    async function triggerProactiveContact(isManualTest) {
+      if (uiState.isGeneratingAutoContact || uiState.isGeneratingChat) return;
+      if (!isManualTest) {
+        if (!state.settings || !state.settings.autoContactEnabled) return;
+        if ((state.settings.unansweredAutoCount || 0) >= 2) return;
+      }
+
+      uiState.isGeneratingAutoContact = true;
+      try {
+        const roomIds = Object.keys(state.rooms);
+        const charIds = state.characters.map(c => c.id);
+        const pickCharId = charIds[Math.floor(Math.random() * charIds.length)];
+        const targetRoomId = state.rooms[pickCharId] ? pickCharId : roomIds[0];
+        const room = state.rooms[targetRoomId];
+        const char = getChar(pickCharId);
+        if (!room || !char) return;
+
+        const sysPrompt =
+          char.prompt + '\n\n' +
+          buildCharParamsPromptBlock(char) + '\n\n' +
+          USER_CALLING_RULE + '\n\n' +
+          LIVING_SETTING_RULE + '\n\n' +
+          buildRealtimeWorldContext() + '\n\n' +
+          '【自発的連絡のルール】\n' +
+          '・あなたからユーザーへ気軽に話しかけるメッセージを1〜2ブロックで送ってください。\n' +
+          '・必ず行頭に `【' + char.name + '】` を書き、ト書き（80字以内）とセリフ（40字以内）を自然な話し言葉で書いてください。説明口調は禁止。';
+
+        const recent = room.messages.slice(-6).map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: stripHiddenStatTags(m.text) }]
+        }));
+        recent.push({ role: 'user', parts: [{ text: '（しばらく連絡がなかったので、今の時間帯や自分の機嫌・状態に合わせて、あなたから気軽に話しかけてください）' }] });
+
+        const raw = await callGeminiAPI(recent, sysPrompt, null);
+        const cleaned = stripHiddenStatTags(raw);
+        if (!cleaned) return;
+        applyStatTagsFromText(raw);
+
+        room.messages.push({ role: 'model', text: cleaned, time: formatTimeNow() });
+        if (!isManualTest) {
+          state.settings.unansweredAutoCount = (state.settings.unansweredAutoCount || 0) + 1;
+        }
+        state.settings.lastActiveTs = Date.now();
+        saveState();
+
+        // 通知欄に追加
+        const preview = cleaned.replace(/【[^】]+】/g, '').replace(/\s+/g, ' ').trim();
+        addNotification({
+          type: 'chat_contact',
+          authorId: char.id,
+          title: char.name + 'から連絡がきたよ',
+          body: preview.slice(0, 70),
+          targetRoomId: targetRoomId
+        });
+
+        if (uiState.activeTab === 'chat' && uiState.activeRoomId === targetRoomId) {
+          renderActiveRoom();
+        } else if (uiState.activeTab === 'chat') {
+          renderChatRoomList();
+        }
+        if (isManualTest) {
+          showToast(char.name + 'から連絡が届きました！');
+        }
+      } catch (e) {
+        if (isManualTest) showToast('連絡の取得に失敗しました');
+      } finally {
+        uiState.isGeneratingAutoContact = false;
+      }
+    }
+
+    // 90秒ごとの放置チェックタイマー
+    let autoContactInterval = null;
+    function startAutoContactLoop() {
+      if (autoContactInterval) clearInterval(autoContactInterval);
+      autoContactInterval = setInterval(function () {
+        if (!state.settings || !state.settings.autoContactEnabled) return;
+        if ((state.settings.unansweredAutoCount || 0) >= 2) return;
+        const elapsed = Date.now() - (state.settings.lastActiveTs || Date.now());
+        if (elapsed >= 90000) {
+          triggerProactiveContact(false);
+        }
+      }, 30000);
     }
 
     // =========================================================================
@@ -1306,7 +1841,8 @@
       }).join('\n');
 
       const replyTargetCount = Math.min(3, pickWeightedSnsReplyCount(1));
-      setTimelineLoading(true, '返信に対してキャラが反応しています...');
+      recordUserActivity();
+      uiState.isGeneratingTimeline = true;
 
       try {
         const schema = {
@@ -1330,7 +1866,7 @@
           '以下のSNSスレッドに、ユーザーから新しい返信がつきました。\n' +
           '【元の投稿】' + postAuthorName + ': 「' + post.text + '」\n' +
           '【これまでのリプライ】\n' + threadHistory + '\n\n' +
-          'このユーザーの最新返信に対して、キャラクターから ' + replyTargetCount + ' 件の自然な返信をJSONで生成してください。\n' +
+          'このユーザーの最新返信に対して、キャラクターから ' + replyTargetCount + ' 件の自然な返信をJSONで生成してください（説明口調禁止・40字程度の自然な話し言葉で）。\n' +
           (postAuthorChar ? '※元の投稿主である ' + postAuthorChar.name + '（id: ' + postAuthorChar.id + '）は必ず返信に含めてください。\n' : '') +
           'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
         const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
@@ -1349,10 +1885,21 @@
         post.replies = post.replies.concat(newReplies);
         saveState();
         renderTimeline();
+
+        newReplies.forEach(r => {
+          const rc = getChar(r.authorId);
+          addNotification({
+            type: 'sns_reply',
+            authorId: r.authorId,
+            title: (rc ? rc.name : 'キャラ') + 'があなたの返信にリプライしました',
+            body: r.text,
+            targetPostId: post.id
+          });
+        });
       } catch (e) {
         showToast('返信の生成に失敗しました');
       } finally {
-        setTimelineLoading(false);
+        uiState.isGeneratingTimeline = false;
       }
     }
 
@@ -1369,25 +1916,19 @@
       }
     }
 
-    function setTimelineLoading(active, text) {
-      uiState.isGeneratingTimeline = active;
-      const el = document.getElementById('timelineLoading');
-      const txt = document.getElementById('timelineLoadingText');
-      if (el) el.classList.toggle('hidden', !active);
-      if (txt && text) txt.textContent = text;
-    }
-
     function buildSnsSystemPrompt() {
       const charSummaries = state.characters.map(c => {
-        return '- id: "' + c.id + '", 名前: ' + c.name + ' / ' + c.shortDesc + ' / 口調・特徴: ' + c.prompt.replace(/\s+/g, ' ').slice(0, 260);
+        const ds = c.dynamicStats || createDefaultDynamicStats(c.id);
+        return '- id: "' + c.id + '", 名前: ' + c.name + ' / ' + c.shortDesc + ' / 今の状態(喜び:' + ds.喜び + ',怒り:' + ds.怒り + ',空腹:' + ds.空腹 + ',眠気:' + ds.眠気 + ',好感度:' + ds.好感度 + ') / 特徴: ' + c.prompt.replace(/\s+/g, ' ').slice(0, 220);
       }).join('\n');
       return (
         'あなたは東北ずん子プロジェクト（ずんずんPJ）のSNSタイムラインをシミュレートするAIです。\n' +
         'ユーザー名: ' + state.userProfile.name + '（設定: ' + state.userProfile.persona + '）\n' +
+        buildRealtimeWorldContext() + '\n\n' +
         '登場キャラクター:\n' + charSummaries + '\n\n' +
         USER_CALLING_RULE + '\n\n' +
         LIVING_SETTING_RULE + '\n' +
-        '必ず各キャラクターの正確な一人称・語尾・性格・関係性・ユーザーの呼び方を守ってSNS風の短文を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
+        '必ず各キャラクターの正確な一人称・語尾・性格・関係性・ユーザーの呼び方を守り、説明口調を避けて人に話しかけるような自然なSNS短文（40字前後）を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
       );
     }
 
@@ -1408,6 +1949,7 @@
       };
       state.posts.unshift(newPost);
       input.value = '';
+      recordUserActivity();
       saveState();
       renderTimeline();
 
@@ -1419,7 +1961,7 @@
         ? '【大バズ発生！】7人全員がそれぞれの個性を爆発させてリプライで盛り上げてください。'
         : (targetReplyCount >= 5 ? '【バズり中！】多くのキャラが次々と反応して賑やかに盛り上がってください。' : '');
 
-      setTimelineLoading(true, targetReplyCount >= 5 ? '投稿がバズっています...！' : 'キャラたちが反応しています...');
+      uiState.isGeneratingTimeline = true;
       try {
         const schema = {
           type: 'OBJECT',
@@ -1462,21 +2004,38 @@
           }));
         saveState();
         renderTimeline();
-        if (newPost.replies.length >= 7) {
-          showToast('🌟 7人全員が反応！大バズしました！');
-        } else if (newPost.replies.length >= 5) {
-          showToast('🔥 投稿がバズりました！（' + newPost.replies.length + '人が反応）');
+
+        // 通知欄へすべての返信＆バズ結果を届ける
+        newPost.replies.forEach(r => {
+          const rc = getChar(r.authorId);
+          addNotification({
+            type: 'sns_reply',
+            authorId: r.authorId,
+            title: (rc ? rc.name : 'キャラ') + 'があなたの投稿に返信しました',
+            body: r.text,
+            targetPostId: newPost.id
+          });
+        });
+        if (newPost.replies.length >= 5) {
+          addNotification({
+            type: 'sns_buzz',
+            authorId: newPost.replies[0].authorId,
+            title: newPost.replies.length >= 7 ? '🌟 大バズ！7人全員が反応！' : '🔥 投稿がバズりました！（' + newPost.replies.length + '人）',
+            body: '「' + text.slice(0, 40) + '」が盛り上がっています！',
+            targetPostId: newPost.id
+          });
         }
       } catch (e) {
         showToast('リプライの生成に失敗しました');
       } finally {
-        setTimelineLoading(false);
+        uiState.isGeneratingTimeline = false;
       }
     }
 
     async function generateCharacterPosts() {
       if (uiState.isGeneratingTimeline) return;
-      setTimelineLoading(true, 'みんなの最新ポストを取得中...');
+      recordUserActivity();
+      uiState.isGeneratingTimeline = true;
       try {
         const replyCount1 = Math.min(6, pickWeightedSnsReplyCount(1));
         const replyCount2 = Math.min(6, pickWeightedSnsReplyCount(1));
@@ -1538,18 +2097,25 @@
           });
           saveState();
           renderTimeline();
-          showToast('新しいポストが届きました！');
         }
       } catch (e) {
         showToast('ポストの生成に失敗しました');
       } finally {
-        setTimelineLoading(false);
+        uiState.isGeneratingTimeline = false;
       }
     }
 
     // =========================================================================
-    // 8. チャット機能（並行トーク・地の文＆セリフ分離）
+    // 8. チャット機能（カスタムルーム作成・地の文＆セリフ分離・手動スクロール）
     // =========================================================================
+    function getRoomMemberChars(room) {
+      if (!room) return [];
+      const ids = Array.isArray(room.members) && room.members.length
+        ? room.members
+        : (room.isGroup ? state.characters.map(c => c.id) : [room.id]);
+      return ids.map(id => getChar(id)).filter(Boolean);
+    }
+
     function renderChatRoomList() {
       const listView = document.getElementById('chatListView');
       const roomView = document.getElementById('chatRoomView');
@@ -1560,29 +2126,116 @@
       const container = document.getElementById('chatRoomListContainer');
       if (!container) return;
 
+      const customRooms = Object.values(state.rooms).filter(r => r && r.isCustom);
       const items = [
-        { id: 'group', name: '🏠 みんなでグループトーク', sub: '7人全員が掛け合いする賑やかルーム', isGroup: true, char: null }
-      ].concat(state.characters.map(c => ({ id: c.id, name: c.name, sub: c.shortDesc, isGroup: false, char: c })));
+        { id: 'group', name: '🏠 みんなでグループトーク', sub: '7人全員が掛け合いする賑やかルーム', isGroup: true, isCustom: false, char: null }
+      ].concat(customRooms.map(r => {
+        const members = getRoomMemberChars(r);
+        return {
+          id: r.id,
+          name: r.name || members.map(m => m.name).join('・'),
+          sub: members.length + '人参加（' + members.map(m => m.name).join('、') + '）',
+          isGroup: members.length > 1,
+          isCustom: true,
+          char: members.length === 1 ? members[0] : null
+        };
+      })).concat(state.characters.map(c => ({ id: c.id, name: c.name, sub: c.shortDesc, isGroup: false, isCustom: false, char: c })));
 
       container.innerHTML = items.map(item => {
         const room = state.rooms[item.id];
         const msgs = room && room.messages ? room.messages : [];
         const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
-        const preview = lastMsg ? lastMsg.text.replace(/\s+/g, ' ').slice(0, 36) + (lastMsg.text.length > 36 ? '...' : '') : 'まだメッセージがありません';
-        const avatarHtml = item.isGroup ? buildGroupAvatarHtml('w-12 h-12', 'text-xl') : buildCharAvatarHtml(item.char, 'w-12 h-12', 'text-xl');
+        const cleanLast = lastMsg ? stripHiddenStatTags(lastMsg.text).replace(/【[^】]+】/g, '').replace(/\s+/g, ' ').trim() : '';
+        const preview = cleanLast ? cleanLast.slice(0, 36) + (cleanLast.length > 36 ? '...' : '') : 'まだメッセージがありません';
+        const avatarHtml = item.char
+          ? buildCharAvatarHtml(item.char, 'w-11 h-11', 'text-lg')
+          : buildGroupAvatarHtml('w-11 h-11', 'text-lg');
+        const deleteBtn = item.isCustom
+          ? '<button onclick="event.stopPropagation(); requestDeleteCustomRoom(\'' + item.id + '\')" title="このルームを削除" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>'
+          : '';
         return (
-          '<button onclick="openChatRoom(\'' + item.id + '\')" class="w-full text-left p-3 rounded-2xl bg-slate-50 dark:bg-darkcard hover:bg-slate-100 dark:hover:bg-darkelevated border border-slate-200 dark:border-darkborder flex items-center gap-3 transition active:scale-[0.99]">' +
+          '<div onclick="openChatRoom(\'' + item.id + '\')" class="cursor-pointer w-full text-left p-2.5 rounded-2xl bg-slate-50 dark:bg-darkcard hover:bg-slate-100 dark:hover:bg-darkelevated border border-slate-200 dark:border-darkborder flex items-center gap-3 transition active:scale-[0.99]">' +
             avatarHtml +
             '<div class="flex-1 min-w-0">' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-bold text-sm truncate">' + escapeHtml(item.name) + '</span>' +
+                '<span class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(item.name) + '</span>' +
                 '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(lastMsg ? lastMsg.time : '') + '</span>' +
               '</div>' +
               '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(preview) + '</p>' +
             '</div>' +
-          '</button>'
+            deleteBtn +
+          '</div>'
         );
       }).join('');
+      lucide.createIcons();
+    }
+
+    function openCreateRoomModal() {
+      document.getElementById('newRoomNameInput').value = '';
+      document.getElementById('newRoomSceneInput').value = '';
+      const picker = document.getElementById('newRoomMemberPicker');
+      picker.innerHTML = state.characters.map(c => {
+        return (
+          '<label class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder cursor-pointer hover:border-emerald-500/60 transition">' +
+            '<input type="checkbox" value="' + c.id + '" class="new-room-member-cb w-4 h-4 accent-emerald-500 rounded">' +
+            buildCharAvatarHtml(c, 'w-7 h-7', 'text-sm') +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="font-bold text-xs truncate">' + escapeHtml(c.name) + '</div>' +
+              '<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
+            '</div>' +
+          '</label>'
+        );
+      }).join('');
+      openModal('createRoomModal');
+    }
+
+    function toggleSelectAllRoomMembers() {
+      const cbs = Array.from(document.querySelectorAll('.new-room-member-cb'));
+      const allChecked = cbs.every(cb => cb.checked);
+      cbs.forEach(cb => { cb.checked = !allChecked; });
+    }
+
+    function confirmCreateCustomRoom() {
+      const selectedIds = Array.from(document.querySelectorAll('.new-room-member-cb:checked')).map(cb => cb.value);
+      if (!selectedIds.length) {
+        showToast('参加メンバーを1人以上選んでください');
+        return;
+      }
+      const members = selectedIds.map(id => getChar(id)).filter(Boolean);
+      const nameInput = (document.getElementById('newRoomNameInput').value || '').trim();
+      const sceneInput = (document.getElementById('newRoomSceneInput').value || '').trim();
+      const roomName = nameInput || members.map(m => m.name).join('・');
+      const roomId = 'custom_' + Date.now();
+      const introText = sceneInput
+        ? '【ト書き】\n（' + sceneInput + '）\n\n【' + members[0].name + '】\n（こちらに気づいて振り返る）\n\n「あ、来たね！」'
+        : '【' + members[0].name + '】\n' + members[0].greeting;
+
+      state.rooms[roomId] = {
+        id: roomId,
+        name: roomName,
+        sub: members.map(m => m.name).join('・'),
+        isGroup: members.length > 1,
+        isCustom: true,
+        members: selectedIds,
+        memory: sceneInput ? '現在の場面：' + sceneInput : '',
+        messages: [{ role: 'model', text: introText, time: formatTimeNow() }]
+      };
+      saveState();
+      closeModal('createRoomModal');
+      renderChatRoomList();
+      openChatRoom(roomId);
+      showToast('新しいトークルームを作成しました！');
+    }
+
+    function requestDeleteCustomRoom(roomId) {
+      const room = state.rooms[roomId];
+      if (!room || !room.isCustom) return;
+      openConfirmModal('ルームを削除', '「' + (room.name || 'カスタムルーム') + '」を削除しますか？会話履歴も消去されます。', function () {
+        delete state.rooms[roomId];
+        saveState();
+        renderChatRoomList();
+        showToast('ルームを削除しました');
+      });
     }
 
     function openChatRoom(roomId) {
@@ -1593,6 +2246,9 @@
       if (roomView) roomView.classList.remove('hidden');
       closeSuggestions();
       renderActiveRoom();
+      // ルームを開いた初回だけ一番下を表示（返信・生成中は一切引っ張らない）
+      const container = document.getElementById('chatMessagesContainer');
+      if (container) container.scrollTop = container.scrollHeight;
     }
 
     function backToChatList() {
@@ -1601,21 +2257,22 @@
     }
 
     function formatRoleplayTextHtml(text, bubbleClass, isUser, showCursor) {
-      const blocks = String(text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const clean = stripHiddenStatTags(text);
+      const blocks = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
       if (!blocks.length && showCursor) {
-        return '<div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ' + bubbleClass + ' border"><span class="text-xs text-slate-400">入力中...</span><span class="streaming-cursor"></span></div>';
+        return '<div class="px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-sm ' + bubbleClass + ' border"><span class="text-[11px] text-slate-400">入力中...</span><span class="streaming-cursor"></span></div>';
       }
       return blocks.map((block, bIdx) => {
         const isLast = bIdx === blocks.length - 1;
         const cursorHtml = (showCursor && isLast) ? '<span class="streaming-cursor"></span>' : '';
         const isAction = (block.startsWith('（') && block.endsWith('）')) || (block.startsWith('(') && block.endsWith(')'));
         if (isAction) {
-          return '<div class="action-prose text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-darkcard/80 border-l-2 border-slate-300 dark:border-slate-600 px-3 py-2 rounded-r-xl my-1">' + escapeHtml(block) + cursorHtml + '</div>';
+          return '<div class="action-prose text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-darkcard/80 border-l-2 border-slate-300 dark:border-slate-600 px-2.5 py-1.5 rounded-r-xl my-0.5">' + escapeHtml(block) + cursorHtml + '</div>';
         }
         const cls = isUser
           ? 'bg-emerald-500 text-white border border-emerald-500'
           : (bubbleClass + ' border');
-        return '<div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap ' + cls + '">' + escapeHtml(block) + cursorHtml + '</div>';
+        return '<div class="px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-sm whitespace-pre-wrap ' + cls + '">' + escapeHtml(block) + cursorHtml + '</div>';
       }).join('');
     }
 
@@ -1634,9 +2291,9 @@
       return state.characters.find(c => c.name === n) || null;
     }
 
-    // グループトークの発言を【キャラクター名】ごとに自動分離するパーサー
-    function parseGroupSegments(text) {
-      const raw = String(text || '');
+    // 発言を【キャラクター名】および【ト書き】ごとに自動分離するパーサー
+    function parseMessageSegments(text, fallbackChar) {
+      const raw = stripHiddenStatTags(text);
       const regex = /【([^】\n]{1,20})】/g;
       const matches = [];
       let m;
@@ -1644,23 +2301,29 @@
         matches.push({ index: m.index, fullLen: m[0].length, name: m[1].trim() });
       }
       if (!matches.length) {
-        return [{ char: null, displayName: 'みんな', text: raw.trim() }];
+        return [{ isNarration: false, char: fallbackChar || null, displayName: fallbackChar ? fallbackChar.name : 'みんな', text: raw }];
       }
       const segments = [];
       const leading = raw.slice(0, matches[0].index).trim();
       if (leading) {
-        segments.push({ char: null, displayName: 'みんな', text: leading });
+        segments.push({ isNarration: true, char: null, displayName: 'ト書き', text: leading });
       }
       for (let i = 0; i < matches.length; i++) {
         const start = matches[i].index + matches[i].fullLen;
         const end = (i + 1 < matches.length) ? matches[i + 1].index : raw.length;
         const body = raw.slice(start, end).trim();
-        const resolved = resolveCharacterByName(matches[i].name);
-        segments.push({
-          char: resolved,
-          displayName: resolved ? resolved.name : matches[i].name,
-          text: body
-        });
+        const tagName = matches[i].name;
+        if (tagName === 'ト書き' || tagName === '情景' || tagName === '地の文' || tagName === 'ナレーション') {
+          segments.push({ isNarration: true, char: null, displayName: 'ト書き', text: body });
+        } else {
+          const resolved = resolveCharacterByName(tagName) || fallbackChar || null;
+          segments.push({
+            isNarration: false,
+            char: resolved,
+            displayName: resolved ? resolved.name : tagName,
+            text: body
+          });
+        }
       }
       return segments;
     }
@@ -1672,18 +2335,21 @@
       if (stopBtn) stopBtn.classList.toggle('hidden', !uiState.isGeneratingChat);
     }
 
-    function renderActiveRoom(preserveScrollCheck) {
+    function renderActiveRoom(isStreamingUpdate) {
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
-      const isGroup = room.isGroup;
-      const char = isGroup ? null : getChar(room.id);
+      const members = getRoomMemberChars(room);
+      const isMulti = room.isGroup || members.length > 1;
+      const singleChar = !isMulti ? (members[0] || getChar(room.id)) : null;
 
       const headerAvatar = document.getElementById('roomHeaderAvatar');
       if (headerAvatar) {
-        headerAvatar.innerHTML = isGroup ? buildGroupAvatarHtml('w-9 h-9', 'text-base') : buildCharAvatarHtml(char, 'w-9 h-9', 'text-base');
+        headerAvatar.innerHTML = singleChar ? buildCharAvatarHtml(singleChar, 'w-8 h-8', 'text-sm') : buildGroupAvatarHtml('w-8 h-8', 'text-sm');
       }
-      document.getElementById('roomHeaderName').textContent = isGroup ? 'みんなでグループトーク' : (char ? char.name : '不明');
-      document.getElementById('roomHeaderSub').textContent = isGroup ? '7人全員と賑やかにロールプレイ' : (char ? char.shortDesc : '');
+      document.getElementById('roomHeaderName').textContent = room.name || (singleChar ? singleChar.name : 'グループトーク');
+      document.getElementById('roomHeaderSub').textContent = isMulti
+        ? members.map(m => m.name).join('・')
+        : (singleChar ? singleChar.shortDesc : '');
 
       const memDot = document.getElementById('memoryBadgeDot');
       if (memDot) memDot.classList.toggle('hidden', !(room.memory && room.memory.trim()));
@@ -1694,7 +2360,8 @@
       const container = document.getElementById('chatMessagesContainer');
       if (!container) return;
 
-      const wasNearBottom = !preserveScrollCheck || (container.scrollHeight - container.scrollTop - container.clientHeight < 120);
+      // 完全手動スクロールのため、再描画前のスクロール位置を厳密に保持する
+      const prevScrollTop = container.scrollTop;
 
       const defaultBubbleClass = UNIFIED_CHAR_BUBBLE_CLASS;
 
@@ -1703,8 +2370,8 @@
         const isStreamingThis = uiState.isGeneratingChat && uiState.streamingMsgIndex === idx;
 
         const actionsHtml = isStreamingThis
-          ? '<div class="flex items-center gap-1.5 mt-1 text-[10px] text-emerald-500 font-medium"><span>生成中...</span></div>'
-          : '<div class="flex items-center gap-2 mt-1 opacity-70 hover:opacity-100 text-[10px] text-slate-400 ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
+          ? '<div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-emerald-500 font-medium"><span>生成中...</span></div>'
+          : '<div class="flex items-center gap-2 mt-0.5 opacity-70 hover:opacity-100 text-[10px] text-slate-400 ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
               '<span>' + escapeHtml(msg.time || '') + '</span>' +
               '<button onclick="openMsgEditModal(' + idx + ')" class="hover:text-emerald-500">編集</button>' +
               (!isUser && idx === room.messages.length - 1 ? '<button onclick="regenerateLastMessage()" class="hover:text-emerald-500">再生成</button>' : '') +
@@ -1714,7 +2381,7 @@
         if (isUser) {
           return (
             '<div class="flex justify-end">' +
-              '<div class="max-w-[85%] space-y-1">' +
+              '<div class="max-w-[84%] space-y-1">' +
                 formatRoleplayTextHtml(msg.text, defaultBubbleClass, true, false) +
                 actionsHtml +
               '</div>' +
@@ -1722,88 +2389,82 @@
           );
         }
 
-        // グループトーク：キャラクターごとに独立ブロックへ自動分離
-        if (isGroup) {
-          const segments = parseGroupSegments(msg.text);
-          const segmentsHtml = segments.map((seg, sIdx) => {
-            const isLastSeg = sIdx === segments.length - 1;
-            const segAvatar = seg.char ? buildCharAvatarHtml(seg.char, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
-            const segBubbleCls = UNIFIED_CHAR_BUBBLE_CLASS;
-            const segBodyHtml = formatRoleplayTextHtml(seg.text, segBubbleCls, false, isStreamingThis && isLastSeg);
-
+        // 全ルーム共通で【キャラクター名】／【ト書き】ブロックに分離して表示
+        const segments = parseMessageSegments(msg.text, singleChar);
+        const segmentsHtml = segments.map((seg, sIdx) => {
+          const isLastSeg = sIdx === segments.length - 1;
+          if (seg.isNarration) {
+            const cursorHtml = (isStreamingThis && isLastSeg) ? '<span class="streaming-cursor"></span>' : '';
             return (
-              '<div class="flex items-start gap-2.5 max-w-[94%]">' +
-                '<div class="mt-0.5 shrink-0">' + segAvatar + '</div>' +
-                '<div class="flex-1 min-w-0 space-y-1">' +
-                  '<div class="flex items-center gap-1.5">' +
-                    '<span class="text-xs font-bold text-black dark:text-white">' + escapeHtml(seg.displayName) + '</span>' +
-                  '</div>' +
-                  segBodyHtml +
-                  (isLastSeg ? actionsHtml : '') +
+              '<div class="px-2">' +
+                '<div class="action-prose text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/70 dark:bg-darkcard/70 border border-slate-200/70 dark:border-darkborder rounded-xl px-3 py-1.5 text-center">' +
+                  escapeHtml(seg.text) + cursorHtml +
                 '</div>' +
+                (isLastSeg ? actionsHtml : '') +
               '</div>'
             );
-          }).join('');
+          }
 
-          return '<div class="space-y-3.5">' + segmentsHtml + '</div>';
-        }
+          const segAvatar = seg.char ? buildCharAvatarHtml(seg.char, 'w-8 h-8', 'text-sm') : buildGroupAvatarHtml('w-8 h-8', 'text-sm');
+          const segBodyHtml = formatRoleplayTextHtml(seg.text, defaultBubbleClass, false, isStreamingThis && isLastSeg);
 
-        // 1対1個別チャット：常にキャラのアイコン＋名前をセット表示
-        const msgAvatar = buildCharAvatarHtml(char, 'w-9 h-9', 'text-base');
-        const senderName = char ? char.name : '';
-        return (
-          '<div class="flex items-start gap-2.5 max-w-[94%]">' +
-            '<div class="mt-0.5 shrink-0">' + msgAvatar + '</div>' +
-            '<div class="flex-1 min-w-0 space-y-1">' +
-              '<div class="flex items-center gap-1.5">' +
-                '<span class="text-xs font-bold text-black dark:text-white">' + escapeHtml(senderName) + '</span>' +
+          return (
+            '<div class="flex items-start gap-2 max-w-[94%]">' +
+              '<div class="mt-0.5 shrink-0">' + segAvatar + '</div>' +
+              '<div class="flex-1 min-w-0 space-y-0.5">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-[11px] font-bold text-black dark:text-white">' + escapeHtml(seg.displayName) + '</span>' +
+                '</div>' +
+                segBodyHtml +
+                (isLastSeg ? actionsHtml : '') +
               '</div>' +
-              formatRoleplayTextHtml(msg.text, defaultBubbleClass, false, isStreamingThis) +
-              actionsHtml +
-            '</div>' +
-          '</div>'
-        );
+            '</div>'
+          );
+        }).join('');
+
+        return '<div class="space-y-2.5">' + segmentsHtml + '</div>';
       }).join('');
 
       container.innerHTML = html;
-      if (wasNearBottom) {
-        container.scrollTop = container.scrollHeight;
-      }
-      if (!preserveScrollCheck) {
+      container.scrollTop = prevScrollTop;
+      if (!isStreamingUpdate) {
         lucide.createIcons();
       }
     }
 
     function buildRoomSystemInstruction(room) {
+      const members = getRoomMemberChars(room);
+      const isMulti = room.isGroup || members.length > 1;
       const userBlock = '\n【ユーザー情報】\n名前: ' + state.userProfile.name + '\n設定: ' + state.userProfile.persona;
       const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ（必ず維持すること）】\n' + room.memory.trim() : '';
 
-      if (room.isGroup) {
-        const targetResponders = pickUniformChatCount();
-        const allPrompts = state.characters.map(c => '### ' + c.name + '\n' + c.prompt).join('\n\n');
-        return (
-          'これは東北ずん子プロジェクトの7人が登場するグループロールプレイです。\n' +
-          '【今回の反応人数（完全ランダム抽選）】\n' +
-          '・今回のターンでは、必ず【ちょうど ' + targetResponders + ' 人】のキャラクターが反応・発言してください（1人のときもあれば7人全員のときもあります）。\n' +
-          USER_CALLING_RULE + '\n\n' +
-          LIVING_SETTING_RULE + '\n' +
-          '（※現在の場面が東北家の普段の日常で、めたんやうさぎが遊びに来ていない状況の場合は、めたん・うさぎを無理に登場させず東北家にいるメンバー中心で構成すること。学校や遊びの場面、または2人が遊びに来ている場面であれば7人全員が登場対象です）\n' +
-          '【最重要フォーマットルール（厳守）】\n' +
-          '・誰が行動・発言するかを明確にするため、キャラクターが切り替わるたびに必ず行頭に `【キャラクター名】`（例：`【ずんだもん】`、`【あんこもん】`、`【東北イタコ】`、`【東北ずん子】`、`【東北きりたん】`、`【四国めたん】`、`【中国うさぎ】`）を単独の行で出力すること。\n' +
-          '・その直後に改行して行動描写を `（ ）` で書き、さらに改行してセリフを `「 」` で書くこと。\n' +
-          '・別のキャラクターが話すときは必ず空行を入れてから新しい `【キャラクター名】` で始めること。\n\n' +
-          allPrompts + userBlock + memoryBlock
-        );
-      }
-      const char = getChar(room.id);
-      return (char ? char.prompt : '') + '\n\n' + USER_CALLING_RULE + '\n\n' + LIVING_SETTING_RULE + userBlock + memoryBlock;
+      const memberPrompts = members.map(c => '### ' + c.name + ' (id: ' + c.id + ')\n' + c.prompt + '\n' + buildCharParamsPromptBlock(c)).join('\n\n');
+      const memberListNames = members.map(c => '`' + c.name + '`').join('、');
+
+      const turnPacingLine = isMulti
+        ? '・参加メンバーは ' + memberListNames + ' の ' + members.length + ' 人です（このルームのメンバー以外は登場させないこと）。\n' +
+          '・今回のターンでは、現在の場面にいるメンバーの中から1〜' + members.length + '人が自然に掛け合い、合計 **1〜15ブロック**（同じキャラの連続発言や単独の `【ト書き】` を含む）でテンポよく返答してください。'
+        : '・これは ' + (members[0] ? members[0].name : '') + ' との1対1の会話です。合計 **1〜6ブロック**（`【' + (members[0] ? members[0].name : '') + '】` の連続や `【ト書き】` を含む）でテンポよく返答してください。';
+
+      return (
+        '東北ずん子プロジェクトのロールプレイ会話です。\n' +
+        buildRealtimeWorldContext() + '\n\n' +
+        USER_CALLING_RULE + '\n\n' +
+        LIVING_SETTING_RULE + '\n\n' +
+        CHAT_STYLE_AND_PACING_RULE + '\n' +
+        turnPacingLine + '\n\n' +
+        '【出力フォーマット（厳守）】\n' +
+        '・ブロックの区切りには必ず行頭に `【キャラクター名】` または `【ト書き】` を単独の行で書くこと。\n' +
+        '・キャラのブロックでは、ト書きを `（ ）`（80字以内）、セリフを `「 」`（40字以内）で改行して書くこと。\n\n' +
+        memberPrompts + userBlock + memoryBlock
+      );
     }
 
     function buildChatContents(room, excludeLastEmpty) {
       const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
-      return list.slice(-24).map(m => ({
+      return list.slice(-18).map(m => ({
         role: m.role === 'user' ? 'user' : 'model',
-        parts: [{ text: m.text }]
+        parts: [{ text: stripHiddenStatTags(m.text) }]
       }));
     }
 
@@ -1824,6 +2485,7 @@
       input.value = '';
       autoResizeTextarea(input);
       closeSuggestions();
+      recordUserActivity();
       saveState();
 
       await fetchAiReplyForRoom(room, null);
@@ -1832,7 +2494,8 @@
     async function continueNarration() {
       if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
       const room = state.rooms[uiState.activeRoomId];
-      await fetchAiReplyForRoom(room, '（ユーザーは静かに見守っている。そのまま続けてキャラクターの次の行動・感情描写とセリフを描写してください）');
+      recordUserActivity();
+      await fetchAiReplyForRoom(room, '（ユーザーは静かに見守っている。場面にいるキャラクターたちの自然な掛け合いやト書きを続けてください）');
     }
 
     async function fetchAiReplyForRoom(room, extraUserInstruction) {
@@ -1860,14 +2523,16 @@
           },
           uiState.abortController.signal
         );
-        room.messages[msgIdx].text = (finalText || '').trim();
+        applyStatTagsFromText(finalText);
+        room.messages[msgIdx].text = stripHiddenStatTags(finalText);
         if (!room.messages[msgIdx].text) {
           room.messages.pop();
         }
         saveState();
       } catch (e) {
         if (e && e.name === 'AbortError') {
-          if (!room.messages[msgIdx].text.trim()) {
+          room.messages[msgIdx].text = stripHiddenStatTags(room.messages[msgIdx].text);
+          if (!room.messages[msgIdx].text) {
             room.messages.pop();
           }
           saveState();
@@ -1999,6 +2664,7 @@
       }
 
       renderModelSelector();
+      renderAutoContactToggle();
 
       const list = document.getElementById('charSettingsList');
       if (list) {
@@ -2008,15 +2674,18 @@
             : '';
           return (
             '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5">' +
-              '<div class="flex items-center justify-between gap-3">' +
-                '<div class="flex items-center gap-3 min-w-0">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
                   buildCharAvatarHtml(c, 'w-11 h-11', 'text-lg') +
                   '<div class="min-w-0">' +
                     '<div class="font-bold text-sm truncate">' + escapeHtml(c.name) + '</div>' +
                     '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
                   '</div>' +
                 '</div>' +
-                '<button onclick="openCharEditModal(\'' + c.id + '\')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-xs font-medium hover:border-emerald-500 shrink-0 transition">設定編集</button>' +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<button onclick="openStatusModalForChar(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition">状態</button>' +
+                  '<button onclick="openCharEditModal(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-[11px] font-medium hover:border-emerald-500 transition">編集</button>' +
+                '</div>' +
               '</div>' +
               '<div class="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-darkborder/70">' +
                 '<label class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">' +
@@ -2033,51 +2702,158 @@
       lucide.createIcons();
     }
 
-    function saveUserSettings() {
-      const name = (document.getElementById('settingUserName').value || '').trim() || 'あなた';
-      const persona = (document.getElementById('settingUserPersona').value || '').trim();
-      state.userProfile.name = name;
-      state.userProfile.persona = persona;
+    // =========================================================================
+    // 9.5. キャラクター状態・パラメータ確認＆手動調整モーダル
+    // =========================================================================
+    function openRoomStatusModal() {
+      const room = state.rooms[uiState.activeRoomId];
+      const members = getRoomMemberChars(room);
+      const firstId = members.length ? members[0].id : 'zundamon';
+      openStatusModalForChar(firstId);
+    }
+
+    function openStatusModalForChar(charId) {
+      uiState.statusModalCharId = charId || 'zundamon';
+      renderStatusModal();
+      openModal('statusModal');
+    }
+
+    function renderStatusModal() {
+      const tabsEl = document.getElementById('statusCharTabs');
+      const bodyEl = document.getElementById('statusModalBody');
+      if (!tabsEl || !bodyEl) return;
+
+      tabsEl.innerHTML = state.characters.map(c => {
+        const active = c.id === uiState.statusModalCharId;
+        const cls = active
+          ? 'bg-emerald-500 text-white border-emerald-500'
+          : 'bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-darkborder';
+        return '<button onclick="openStatusModalForChar(\'' + c.id + '\')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold shrink-0 transition ' + cls + '">' + c.emoji + ' ' + escapeHtml(c.name) + '</button>';
+      }).join('');
+
+      const char = getChar(uiState.statusModalCharId) || state.characters[0];
+      if (!char) return;
+      const ds = char.dynamicStats || createDefaultDynamicStats(char.id);
+      const fp = char.fixedParams || DEFAULT_FIXED_PARAMS[char.id] || {};
+
+      const dynamicHtml = DYNAMIC_STAT_GROUPS.map(group => {
+        const rows = group.keys.map(key => {
+          const val = typeof ds[key] === 'number' ? ds[key] : 50;
+          return (
+            '<div class="space-y-1">' +
+              '<div class="flex items-center justify-between text-[11px]">' +
+                '<span class="font-medium">' + escapeHtml(key) + '</span>' +
+                '<span id="statVal_' + key + '" class="font-bold text-emerald-600 dark:text-emerald-400">' + val + '</span>' +
+              '</div>' +
+              '<input type="range" min="0" max="100" value="' + val + '" oninput="updateCharDynamicStat(\'' + char.id + '\', \'' + key + '\', this.value)" class="w-full h-1.5 accent-emerald-500 cursor-pointer">' +
+            '</div>'
+          );
+        }).join('');
+        return (
+          '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">' +
+            '<div class="font-bold text-xs text-slate-700 dark:text-slate-200">変動：' + escapeHtml(group.title) + '（スライダーで調整可）</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">' + rows + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      const fixedHtml = FIXED_PARAM_KEYS.map(item => {
+        const val = typeof fp[item.key] === 'number' ? fp[item.key] : 50;
+        return (
+          '<div class="flex items-center justify-between gap-2 text-[11px]">' +
+            '<span class="text-slate-600 dark:text-slate-300 shrink-0">' + escapeHtml(item.label) + '</span>' +
+            '<div class="flex-1 h-1.5 bg-slate-200 dark:bg-darkelevated rounded-full overflow-hidden">' +
+              '<div class="h-full bg-indigo-500 rounded-full" style="width:' + val + '%"></div>' +
+            '</div>' +
+            '<span class="w-7 text-right font-bold text-slate-700 dark:text-slate-200">' + val + '</span>' +
+          '</div>'
+        );
+      }).join('');
+
+      bodyEl.innerHTML =
+        dynamicHtml +
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">' +
+          '<div class="font-bold text-xs text-slate-700 dark:text-slate-200">固定・性格パラメータ（16項目）</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">' + fixedHtml + '</div>' +
+        '</div>';
+    }
+
+    function updateCharDynamicStat(charId, key, val) {
+      const char = getChar(charId);
+      if (!char || !char.dynamicStats) return;
+      const num = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      char.dynamicStats[key] = num;
+      const label = document.getElementById('statVal_' + key);
+      if (label) label.textContent = num;
       saveState();
-      refreshAllViews();
+    }
+
+    function resetSelectedCharDynamicStats() {
+      const char = getChar(uiState.statusModalCharId);
+      if (!char) return;
+      char.dynamicStats = createDefaultDynamicStats(char.id);
+      saveState();
+      renderStatusModal();
+      showToast(char.name + 'の状態パラメータを初期値に戻しました');
+    }
+
+    function saveUserSettings() {
+      const nameInput = (document.getElementById('settingUserName').value || '').trim();
+      const personaInput = (document.getElementById('settingUserPersona').value || '').trim();
+      state.userProfile.name = nameInput || 'マスター';
+      state.userProfile.persona = personaInput || 'ずん子やみんなと仲の良い友達。';
+      saveState();
+      renderMentionChips();
+      renderSettingsTab();
       showToast('プロフィールを保存しました');
     }
 
     async function handleUserAvatarUpload(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
       try {
-        state.userProfile.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        const dataUrl = await resizeImageToDataUrl(file, 160, 0.82);
+        state.userProfile.avatarImage = dataUrl;
         saveState();
-        refreshAllViews();
+        renderSettingsTab();
+        renderTimeline();
         showToast('自分のアイコン画像を設定しました');
       } catch (e) {
         showToast('画像の読み込みに失敗しました');
+      } finally {
+        event.target.value = '';
       }
-      event.target.value = '';
     }
 
     function resetUserAvatar() {
       state.userProfile.avatarImage = null;
       saveState();
-      refreshAllViews();
-      showToast('自分のアイコンを初期状態に戻しました');
+      renderSettingsTab();
+      renderTimeline();
+      showToast('初期アイコンに戻しました');
     }
 
     async function handleCharAvatarUpload(charId, event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const char = getChar(charId);
       if (!char) return;
       try {
-        char.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        const dataUrl = await resizeImageToDataUrl(file, 160, 0.82);
+        char.avatarImage = dataUrl;
         saveState();
-        refreshAllViews();
+        renderSettingsTab();
+        renderTimeline();
+        if (uiState.activeTab === 'chat') {
+          if (uiState.activeRoomId) renderActiveRoom();
+          else renderChatRoomList();
+        }
         showToast(char.name + 'のアイコン画像を設定しました');
       } catch (e) {
         showToast('画像の読み込みに失敗しました');
+      } finally {
+        event.target.value = '';
       }
-      event.target.value = '';
     }
 
     function resetCharAvatar(charId) {
@@ -2085,18 +2861,13 @@
       if (!char) return;
       char.avatarImage = null;
       saveState();
-      refreshAllViews();
-      showToast(char.name + 'のアイコンを絵文字に戻しました');
-    }
-
-    function refreshAllViews() {
-      renderTimeline();
-      if (uiState.activeRoomId) {
-        renderActiveRoom();
-      } else {
-        renderChatRoomList();
-      }
       renderSettingsTab();
+      renderTimeline();
+      if (uiState.activeTab === 'chat') {
+        if (uiState.activeRoomId) renderActiveRoom();
+        else renderChatRoomList();
+      }
+      showToast(char.name + 'のアイコンを絵文字に戻しました');
     }
 
     function saveApiKeySetting() {
@@ -2106,43 +2877,99 @@
         showToast('カスタムAPIキーを保存しました');
       } else {
         localStorage.removeItem(API_KEY_STORAGE);
-        showToast('APIキーを空欄（自動接続）に戻しました');
+        showToast('カスタムAPIキーをクリアしました');
       }
     }
 
     function exportJsonData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'zunzun_talk_sns_backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('バックアップをエクスポートしました');
+      try {
+        const json = JSON.stringify(state, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'zunzun_talk_sns_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('バックアップJSONを書き出しました');
+      } catch (e) {
+        showToast('エクスポートに失敗しました');
+      }
     }
 
     function importJsonData(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed.characters || !parsed.rooms) throw new Error('Invalid format');
-          state = parsed;
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          loadState();
           saveState();
-          refreshAllViews();
-          showToast('データをインポートしました！');
+          renderSettingsTab();
+          renderTimeline();
+          updateNotificationBadge();
+          showToast('バックアップを読み込みました！');
         } catch (err) {
-          showToast('JSONファイルの読み込みに失敗しました');
+          showToast('JSONの読み込みに失敗しました');
+        } finally {
+          event.target.value = '';
         }
       };
       reader.readAsText(file);
-      event.target.value = '';
+    }
+
+    function requestResetAllData() {
+      openConfirmModal('全データ初期化', 'すべてのチャット履歴・SNS投稿・アイコン・キャラ設定を初期状態に戻します。よろしいですか？', function () {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        applyTimeBasedStatDrift();
+        saveState();
+        uiState.activeRoomId = null;
+        updateNotificationBadge();
+        switchMainTab('timeline');
+        showToast('すべてのデータを初期状態に戻しました');
+      });
+    }
+
+    function requestResetRoom() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      openConfirmModal('このトークをリセット', '「' + (room.name || 'このルーム') + '」の会話履歴を初期状態に戻しますか？（記憶メモは維持されます）', function () {
+        const members = getRoomMemberChars(room);
+        if (room.id === 'group') {
+          room.messages = [{
+            role: 'model',
+            text: '【ずんだもん】\n（枝豆耳をピコピコ揺らしながら駆け寄ってくる）\n\n「あ、マスター来たのだ！今日はめたんもうさぎも来てるのだ！」\n\n【東北ずん子】\n（ずんだ餅のお盆をニコニコと差し出す）\n\n「ちょうどできたてだよ！みんなで食べよう！」',
+            time: formatTimeNow()
+          }];
+        } else if (members.length === 1) {
+          room.messages = [{
+            role: 'model',
+            text: '【' + members[0].name + '】\n' + (members[0].greeting || '「やっほー！」'),
+            time: formatTimeNow()
+          }];
+        } else if (members.length > 1) {
+          room.messages = [{
+            role: 'model',
+            text: '【' + members[0].name + '】\n' + (members[0].greeting || '「みんな集まったね！」'),
+            time: formatTimeNow()
+          }];
+        } else {
+          room.messages = [];
+        }
+        saveState();
+        renderActiveRoom();
+        showToast('トーク履歴をリセットしました');
+      });
     }
 
     // =========================================================================
-    // 10. モーダル・トースト制御
+    // 10. モーダル・トースト・初期化
     // =========================================================================
     function openModal(id) {
       const el = document.getElementById(id);
@@ -2156,15 +2983,16 @@
     }
 
     function openMemoryModal() {
-      if (!uiState.activeRoomId) return;
       const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
       document.getElementById('memoryTextarea').value = room.memory || '';
       openModal('memoryModal');
     }
 
     function saveRoomMemory() {
-      if (!uiState.activeRoomId) return;
-      state.rooms[uiState.activeRoomId].memory = document.getElementById('memoryTextarea').value.trim();
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      room.memory = (document.getElementById('memoryTextarea').value || '').trim();
       saveState();
       closeModal('memoryModal');
       renderActiveRoom();
@@ -2175,7 +3003,7 @@
       const char = getChar(charId);
       if (!char) return;
       uiState.editingCharId = charId;
-      document.getElementById('charEditModalTitle').textContent = char.name + ' の設定編集';
+      document.getElementById('charEditModalTitle').textContent = char.name + ' の設定を編集';
       document.getElementById('editCharDesc').value = char.shortDesc || '';
       document.getElementById('editCharPrompt').value = char.prompt || '';
       openModal('charEditModal');
@@ -2184,78 +3012,54 @@
     function saveCharEditModal() {
       const char = getChar(uiState.editingCharId);
       if (!char) return;
-      char.shortDesc = document.getElementById('editCharDesc').value.trim();
-      char.prompt = document.getElementById('editCharPrompt').value.trim();
+      char.shortDesc = (document.getElementById('editCharDesc').value || '').trim() || char.shortDesc;
+      char.prompt = (document.getElementById('editCharPrompt').value || '').trim() || char.prompt;
       saveState();
       closeModal('charEditModal');
-      refreshAllViews();
-      showToast(char.name + 'の設定を保存しました');
+      renderSettingsTab();
+      showToast(char.name + 'の設定を更新しました');
     }
 
     function openMsgEditModal(idx) {
       const room = state.rooms[uiState.activeRoomId];
       if (!room || !room.messages[idx]) return;
       uiState.editingMsgIndex = idx;
-      document.getElementById('msgEditTextarea').value = room.messages[idx].text;
+      document.getElementById('msgEditTextarea').value = room.messages[idx].text || '';
       openModal('msgEditModal');
     }
 
     function saveMsgEdit() {
       const room = state.rooms[uiState.activeRoomId];
-      if (!room || uiState.editingMsgIndex === null) return;
-      const val = document.getElementById('msgEditTextarea').value.trim();
-      if (val) {
-        room.messages[uiState.editingMsgIndex].text = val;
-        saveState();
-        renderActiveRoom();
-        showToast('メッセージを更新しました');
-      }
+      if (!room || uiState.editingMsgIndex === null || !room.messages[uiState.editingMsgIndex]) return;
+      const newText = (document.getElementById('msgEditTextarea').value || '').trim();
+      if (!newText) return;
+      room.messages[uiState.editingMsgIndex].text = newText;
+      saveState();
       closeModal('msgEditModal');
+      renderActiveRoom();
+      showToast('メッセージを更新しました');
     }
 
     function openConfirmModal(title, body, onOk) {
       document.getElementById('confirmModalTitle').textContent = title;
       document.getElementById('confirmModalBody').textContent = body;
+      uiState.confirmCallback = onOk;
       const okBtn = document.getElementById('confirmModalOkBtn');
       okBtn.onclick = function () {
+        const cb = uiState.confirmCallback;
+        uiState.confirmCallback = null;
         closeModal('confirmModal');
-        if (typeof onOk === 'function') onOk();
+        if (typeof cb === 'function') cb();
       };
       openModal('confirmModal');
     }
 
-    function requestResetRoom() {
-      if (!uiState.activeRoomId) return;
-      openConfirmModal('トークをリセット', 'このルームの会話履歴を最初の挨拶に戻しますか？（記憶メモは残ります）', function () {
-        const room = state.rooms[uiState.activeRoomId];
-        const char = room.isGroup ? null : getChar(room.id);
-        const firstText = room.isGroup
-          ? '【ずんだもん】\n（今日はみんなで遊ぶ約束の日。東北家のリビングにめたんやうさぎも遊びに来ていて、お茶とお菓子を囲んで賑やかに盛り上がっている。ずんだもんがこちらに気づいて耳をピコピコ揺らした）\n\n「あ！マスターも来たのだ！今日はめたんもうさぎも遊びに来てて、みんなでワイワイしてるのだ！」\n\n【東北ずん子】\n（お盆に山盛りのずんだ餅を乗せてニコニコと手を振る）\n\n「いらっしゃい！ちょうどできたてのずんだ餅があるから、一緒に食べようよ！」'
-          : (char ? char.greeting : '「こんにちは！」');
-        room.messages = [{ role: 'model', text: firstText, time: formatTimeNow() }];
-        saveState();
-        renderActiveRoom();
-        showToast('トークをリセットしました');
-      });
-    }
-
-    function requestResetAllData() {
-      openConfirmModal('全データを初期化', 'すべての会話履歴・SNS投稿・画像アイコン・編集したプロンプトを初期状態に戻します。よろしいですか？', function () {
-        localStorage.removeItem(STORAGE_KEY);
-        state = createDefaultState();
-        saveState();
-        uiState.activeRoomId = null;
-        refreshAllViews();
-        showToast('全データを初期状態に戻しました');
-      });
-    }
-
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(message) {
       const toast = document.getElementById('toast');
-      const txt = document.getElementById('toastText');
-      if (!toast || !txt) return;
-      txt.textContent = msg;
+      const text = document.getElementById('toastText');
+      if (!toast || !text) return;
+      text.textContent = message;
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
       if (toastTimer) clearTimeout(toastTimer);
@@ -2265,27 +3069,35 @@
       }, 2400);
     }
 
-    // =========================================================================
-    // 11. 起動処理
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', function () {
       initTheme();
       loadState();
       updateModelBadges();
-      renderTimeline();
-      renderChatRoomList();
-      renderSettingsTab();
-      lucide.createIcons();
+      updateNotificationBadge();
+      switchMainTab('timeline');
+      startAutoContactLoop();
 
       const chatInput = document.getElementById('chatInput');
       if (chatInput) {
         chatInput.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
             e.preventDefault();
             sendChatMessage();
           }
         });
       }
+
+      const postInput = document.getElementById('postInput');
+      if (postInput) {
+        postInput.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            submitUserPost();
+          }
+        });
+      }
+
+      lucide.createIcons();
     });
   </script>
 </body>
