@@ -165,6 +165,10 @@
             </div>
           </div>
           <div class="flex items-center gap-0.5 shrink-0">
+            <button id="roomAbuseShieldBtn" onclick="toggleAbuseLimit()" title="キャラへの虐待制限 ON/OFF" class="px-2 py-1 rounded-xl text-[10px] font-bold flex items-center gap-1 transition active:scale-95">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span id="roomAbuseShieldText">制限ON</span>
+            </button>
             <button onclick="openRoomStatusModal()" title="ステータス・機嫌を確認" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition">
               <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
             </button>
@@ -177,6 +181,9 @@
             </button>
           </div>
         </div>
+
+        <!-- 虐待警告・親の仇モード・3時間ロックバナー -->
+        <div id="roomAbuseBanner" class="hidden px-3 py-2 border-b border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-200 text-xs shrink-0 space-y-1.5"></div>
 
         <!-- メッセージ表示エリア（完全手動スクロール） -->
         <div id="chatMessagesContainer" class="flex-1 overflow-y-auto px-3 py-3 space-y-3"></div>
@@ -205,10 +212,13 @@
             <button onclick="openMemoryModal()" class="px-2.5 py-1 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 text-[11px] font-medium shrink-0 transition active:scale-95">
               📌 記憶メモ
             </button>
+            <button onclick="insertCorrectionBrackets()" class="px-2.5 py-1 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[11px] font-medium shrink-0 transition active:scale-95">
+              ｛｝ AIへ訂正
+            </button>
           </div>
 
-          <div class="flex items-end gap-2">
-            <textarea id="chatInput" rows="1" placeholder="メッセージや（ ）行動を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 resize-none max-h-28" oninput="autoResizeTextarea(this)"></textarea>
+          <div id="chatInputRow" class="flex items-end gap-2">
+            <textarea id="chatInput" rows="1" placeholder="メッセージや（ ）行動、｛｝訂正を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-2xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 resize-none max-h-28" oninput="autoResizeTextarea(this)"></textarea>
             <button id="btnSendChat" onclick="sendChatMessage()" class="w-10 h-10 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95" aria-label="送信">
               <i data-lucide="send" class="w-4 h-4"></i>
             </button>
@@ -217,6 +227,7 @@
               <span>停止</span>
             </button>
           </div>
+          <div id="chatLockedNotice" class="hidden py-2 px-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-center text-[11px] text-rose-600 dark:text-rose-300 font-semibold"></div>
         </div>
       </div>
     </section>
@@ -311,9 +322,23 @@
         <div class="pt-3 border-t border-slate-200 dark:border-darkborder flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">キャラからの自動連絡</div>
-            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">操作がないとキャラから連絡が届きます（放置時は最大2通で自動停止）</p>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">5分ほど操作がないとキャラから連絡が届きます（放置時は最大2通で自動停止）</p>
           </div>
           <button id="toggleAutoContactBtn" onclick="toggleAutoContact()" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition active:scale-95">ON</button>
+        </div>
+
+        <!-- キャラへの虐待制限 ON/OFF ＆ ロック強制解除 -->
+        <div class="pt-3 border-t border-slate-200 dark:border-darkborder space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1">
+                <span>🛡️ キャラへの虐待制限</span>
+              </div>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">3回目の警告でそのトークを3時間ロック（OFF時はトークン消費ゼロ）</p>
+            </div>
+            <button id="toggleAbuseLimitBtn" onclick="toggleAbuseLimit()" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition active:scale-95">ON</button>
+          </div>
+          <div id="lockedRoomsManager" class="hidden space-y-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25"></div>
         </div>
 
         <!-- カスタムAPIキー -->
@@ -500,6 +525,28 @@
         <div class="flex justify-between items-center gap-2 shrink-0 pt-1 border-t border-slate-200 dark:border-darkborder">
           <button onclick="resetSelectedCharDynamicStats()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-semibold transition">状態を初期値へ</button>
           <button onclick="closeModal('statusModal')" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. 誤爆時の異議申し立てモーダル -->
+    <div id="appealModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <span>⚖️ 誤爆への異議申し立て</span>
+          </h3>
+          <button onclick="closeModal('appealModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          虐待のつもりがなかった場合は、言い訳・事情を添えて異議申し立てを送れます。警告カウントが1つ取り消され、キャラに弁明が伝わります。
+        </p>
+        <textarea id="appealExcuseTextarea" rows="4" placeholder="例：物語の流れでうっかり踏んでしまっただけで、わざとじゃないんだよ！ごめんね！" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal('appealModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="submitAbuseAppeal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold">言い訳して申し立てる</button>
         </div>
       </div>
     </div>
@@ -830,6 +877,7 @@
       },
       settings: {
         autoContactEnabled: true,
+        abuseLimitEnabled: true,
         unansweredAutoCount: 0,
         lastActiveTs: Date.now()
       },
@@ -884,6 +932,70 @@
           });
         }
       });
+      ensureRoomAbuseState(room);
+    }
+
+    function ensureRoomAbuseState(room) {
+      if (!room) return;
+      if (typeof room.abuseCount !== 'number') room.abuseCount = 0;
+      if (typeof room.abuseHostility !== 'number') room.abuseHostility = 0;
+      if (typeof room.abuseLockedUntil !== 'number' && room.abuseLockedUntil !== null) room.abuseLockedUntil = null;
+      if (!room.lastAbuseWarning) room.lastAbuseWarning = null;
+      // 3時間経過していれば自動でロック解除
+      if (room.abuseLockedUntil && Date.now() >= room.abuseLockedUntil) {
+        room.abuseLockedUntil = null;
+        room.abuseCount = 0;
+        room.abuseHostility = 1;
+        room.lastAbuseWarning = null;
+      }
+    }
+
+    function isRoomAbuseLocked(room) {
+      if (!room) return false;
+      ensureRoomAbuseState(room);
+      return !!(room.abuseLockedUntil && Date.now() < room.abuseLockedUntil);
+    }
+
+    function formatRemainingLockTime(lockedUntil) {
+      const diffMs = Math.max(0, lockedUntil - Date.now());
+      const totalMin = Math.ceil(diffMs / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return (h > 0 ? h + '時間' : '') + m + '分';
+    }
+
+    function getAbuseWarningMessage(room, level) {
+      const members = getRoomMemberChars(room);
+      const mainChar = members.length === 1 ? members[0] : (members.find(c => c.id === 'zundamon') || members.find(c => c.id === 'ankomon') || members[0]);
+      const id = mainChar ? mainChar.id : 'zundamon';
+      if (id === 'zundamon') {
+        if (level === 1) return '「ずん虐はダメなのだ！そんなことされたらボクだって本気で怒るのだ！」';
+        if (level === 2) return '「……ずん虐するなんて最低なのだ。ボク、本当に傷ついたのだ……」';
+        return '「もういいのだ。オマエには失望したのだ……しばらく顔も見たくないのだ。」';
+      }
+      if (id === 'ankomon') {
+        if (level === 1) return '「あん虐はダメだもん！あんこもんだって本気で怒るもん！」';
+        if (level === 2) return '「……あん虐するなんて最低だもん。あんこもん、許さないもん……」';
+        return '「もういいもん。オマエには失望したもん……しばらく話しかけるなもん。」';
+      }
+      if (id === 'usagi') {
+        if (level === 1) return '「虐待、だめ。うさぎ、悲しい」';
+        if (level === 2) return '「……虐待、最低。もう、やめて」';
+        return '「もういい。マスターの人、失望した。しばらく、距離置く」';
+      }
+      if (id === 'zunko') {
+        if (level === 1) return '「虐げるのはよくないよ！みんな傷ついちゃうよ！」';
+        if (level === 2) return '「……虐待なんて最低だよ。そんなことしないで……」';
+        return '「もういいよ。マスターには失望したよ……少し頭を冷やしてきて。」';
+      }
+      if (id === 'metan') {
+        if (level === 1) return '「虐げるのはよくないわよ！いい加減にしなさい！」';
+        if (level === 2) return '「……虐待なんて最低だわ。わたくし、本気で怒っているのよ……」';
+        return '「もういいわ。あなたには失望したのよ……しばらく距離を置かせてもらうわ。」';
+      }
+      if (level === 1) return '「虐げるのはよくないですよ！今すぐやめてください。」';
+      if (level === 2) return '「……虐待なんて最低ですね。これ以上は許せませんよ……」';
+      return '「もういいです。あなたには失望しました……しばらくお話ししたくありません。」';
     }
 
     function getRoomCharStats(room, charId) {
@@ -954,6 +1066,7 @@
         },
         settings: {
           autoContactEnabled: true,
+          abuseLimitEnabled: true,
           unansweredAutoCount: 0,
           lastActiveTs: Date.now()
         },
@@ -977,143 +1090,167 @@
         const def = createDefaultState();
         state.userProfile = Object.assign({}, def.userProfile, parsed.userProfile || {});
         state.settings = Object.assign({}, def.settings, parsed.settings || {});
-        state.characters = Array.isArray(parsed.characters) && parsed.characters.length ? parsed.characters : def.characters;
-        state.rooms = parsed.rooms || def.rooms;
+
+        const savedChars = Array.isArray(parsed.characters) ? parsed.characters : [];
+        state.characters = def.characters.map(dc => {
+          const found = savedChars.find(c => c && c.id === dc.id);
+          if (!found) return dc;
+          return Object.assign({}, dc, found, {
+            fixedParams: Object.assign({}, DEFAULT_FIXED_PARAMS[dc.id] || {}, found.fixedParams || {}),
+            dynamicStats: Object.assign({}, createDefaultDynamicStats(dc.id), found.dynamicStats || {})
+          });
+        });
+
+        state.rooms = Object.assign({}, def.rooms, parsed.rooms || {});
+        Object.keys(state.rooms).forEach(rId => {
+          const room = state.rooms[rId];
+          if (!room) return;
+          if (!Array.isArray(room.members) || !room.members.length) {
+            room.members = room.isGroup ? state.characters.map(c => c.id) : [room.id];
+          }
+          if (!Array.isArray(room.messages)) room.messages = [];
+          ensureRoomCharStats(room);
+        });
+
         state.posts = Array.isArray(parsed.posts) ? parsed.posts : def.posts;
         state.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
-
-        // キャラごとのパラメータ・状態補完
-        state.characters.forEach(c => {
-          if (!c.fixedParams) {
-            c.fixedParams = Object.assign({}, DEFAULT_FIXED_PARAMS[c.id] || {});
-          }
-          if (!c.dynamicStats) {
-            c.dynamicStats = createDefaultDynamicStats(c.id);
-          } else {
-            const base = createDefaultDynamicStats(c.id);
-            ALL_DYNAMIC_STAT_KEYS.forEach(k => {
-              if (typeof c.dynamicStats[k] !== 'number') c.dynamicStats[k] = base[k];
-            });
-          }
-        });
-
-        // ルーム補完（members配列など）
-        if (!state.rooms.group) state.rooms.group = def.rooms.group;
-        if (!Array.isArray(state.rooms.group.members)) {
-          state.rooms.group.members = state.characters.map(c => c.id);
-        }
-        state.characters.forEach(c => {
-          if (!state.rooms[c.id]) {
-            state.rooms[c.id] = {
-              id: c.id,
-              name: c.name,
-              sub: c.shortDesc,
-              isGroup: false,
-              isCustom: false,
-              members: [c.id],
-              charStats: createRoomCharStatsMap([c.id]),
-              memory: '',
-              messages: [{ role: 'model', text: '【' + c.name + '】\n' + (c.greeting || '「こんにちは！」'), time: formatTimeNow() }]
-            };
-          } else if (!Array.isArray(state.rooms[c.id].members)) {
-            state.rooms[c.id].members = [c.id];
-          }
-        });
-
-        // 全ルーム（カスタムルーム含む）の独立状態パラメータを補完
-        Object.values(state.rooms).forEach(r => ensureRoomCharStats(r));
-
-        // 既存データの初期挨拶（ずんだもんの「キミ」表記）を「マスター」へ自動更新
-        const zundaChar = state.characters.find(c => c.id === 'zundamon');
-        if (zundaChar && zundaChar.greeting && zundaChar.greeting.indexOf('キミ、今ヒマなのだ？') !== -1) {
-          zundaChar.greeting = zundaChar.greeting.replace('キミ、今ヒマなのだ？', 'マスター、今ヒマなのだ？');
-        }
-        if (state.rooms.zundamon && state.rooms.zundamon.messages && state.rooms.zundamon.messages[0]) {
-          state.rooms.zundamon.messages[0].text = state.rooms.zundamon.messages[0].text.replace('キミ、今ヒマなのだ？', 'マスター、今ヒマなのだ？');
-        }
-        if (state.rooms.group && state.rooms.group.messages && state.rooms.group.messages[0]) {
-          state.rooms.group.messages[0].text = state.rooms.group.messages[0].text.replace('あ！キミも来たのだ！', 'あ！マスターも来たのだ！');
-        }
-
         applyTimeBasedStatDrift();
       } catch (e) {
         state = createDefaultState();
+        applyTimeBasedStatDrift();
       }
     }
 
-    // 時間帯に応じた身体状態（空腹・眠気）のゆるやかな自然連動
     function applyTimeBasedStatDrift() {
-      const hour = new Date().getHours();
-      function driftStats(ds) {
+      const h = new Date().getHours();
+      const applyToStats = (ds) => {
         if (!ds) return;
-        if ((hour >= 11 && hour <= 13) || (hour >= 18 && hour <= 20)) {
-          ds.空腹 = Math.min(100, Math.max(ds.空腹, 55));
+        if (h >= 23 || h < 5) {
+          ds.眠気 = Math.min(100, Math.max(ds.眠気 || 0, 65));
         }
-        if (hour >= 23 || hour <= 5) {
-          ds.眠気 = Math.min(100, Math.max(ds.眠気, 65));
+        if ((h >= 11 && h <= 13) || (h >= 18 && h <= 20)) {
+          ds.空腹 = Math.min(100, Math.max(ds.空腹 || 0, 55));
         }
-      }
-      state.characters.forEach(c => driftStats(c.dynamicStats));
-      Object.values(state.rooms || {}).forEach(r => {
-        if (r && r.charStats) {
-          Object.values(r.charStats).forEach(ds => driftStats(ds));
-        }
+      };
+      state.characters.forEach(c => applyToStats(c.dynamicStats));
+      Object.values(state.rooms || {}).forEach(room => {
+        if (!room || !room.charStats) return;
+        Object.values(room.charStats).forEach(applyToStats);
       });
     }
 
-    // 現実の日時・季節・誕生日などのコンテキスト生成
-    function buildRealtimeWorldContext() {
+    // 現実の日時・季節・誕生日などのコンテキスト生成（自動キャッシュ節約のため1時間単位＋参加メンバーのみ）
+    function buildRealtimeWorldContext(memberIds) {
       const now = new Date();
       const days = ['日', '月', '火', '水', '木', '金', '土'];
       const y = now.getFullYear();
       const m = now.getMonth() + 1;
       const d = now.getDate();
       const dow = days[now.getDay()];
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
+      const h = now.getHours();
+      const timeBand = (h < 5) ? '深夜' : (h < 11) ? '朝' : (h < 15) ? '昼' : (h < 18) ? '夕方' : '夜';
       const season = (m >= 3 && m <= 5) ? '春' : (m >= 6 && m <= 8) ? '夏' : (m >= 9 && m <= 11) ? '秋' : '冬';
 
       const birthdays = [
-        { m: 12, d: 5, text: 'ずんだもんの誕生日（12月5日）' },
-        { m: 10, d: 27, text: '東北ずん子の誕生日（10月27日）' },
-        { m: 6, d: 24, text: '東北イタコの誕生日（6月24日）' },
-        { m: 2, d: 13, text: '東北きりたんの誕生日（2月13日）' },
-        { m: 8, d: 2, text: '四国めたんの誕生日（8月2日）' },
-        { m: 7, d: 3, text: '中国うさぎの誕生日（7月3日）' }
+        { id: 'zundamon', m: 12, d: 5, text: 'ずんだもん12/5' },
+        { id: 'zunko', m: 10, d: 27, text: 'ずん子10/27' },
+        { id: 'itako', m: 6, d: 24, text: 'イタコ6/24' },
+        { id: 'kiritan', m: 2, d: 13, text: 'きりたん2/13' },
+        { id: 'metan', m: 8, d: 2, text: 'めたん8/2' },
+        { id: 'usagi', m: 7, d: 3, text: 'うさぎ7/3' }
       ];
-      const todayEvents = birthdays.filter(b => b.m === m && b.d === d).map(b => b.text);
-      const eventLine = todayEvents.length
-        ? '★今日は特別な記念日：' + todayEvents.join('、') + '！（聞かれたら必ず気づいて喜んだり祝ったりすること）'
-        : '※もしユーザーから「今日（〇月〇日）は何の日？」と特定の日付を聞かれた場合も、キャラの誕生日（ずんだもん12/5、ずん子10/27、イタコ6/24、きりたん2/13、めたん8/2、うさぎ7/3）や現実の祝日・記念日をちゃんと把握して自然に答えること。';
+      const filteredBd = Array.isArray(memberIds) && memberIds.length
+        ? birthdays.filter(b => memberIds.includes(b.id))
+        : birthdays;
+      const todayEvents = filteredBd.filter(b => b.m === m && b.d === d).map(b => b.text);
+      const bdLine = todayEvents.length
+        ? '★本日誕生日:' + todayEvents.join('、') + '（必ず祝う・喜ぶ）'
+        : (filteredBd.length ? '誕生日:' + filteredBd.map(b => b.text).join('/') : '');
 
-      return (
-        '【現実の日時・一般知識（必ず把握すること）】\n' +
-        '・現在の日時：' + y + '年' + m + '月' + d + '日(' + dow + ') ' + hh + ':' + mm + '（季節：' + season + '）\n' +
-        '・現実世界の一般的な常識・季節・イベント・ニュースの基礎知識はある程度理解した上で、キャラクターらしく自然に会話すること。\n' +
-        eventLine
-      );
+      return '【日時】' + y + '/' + m + '/' + d + '(' + dow + ') ' + timeBand + '(' + h + '時台) ' + season + '。現実の常識・記念日も把握。' + bdLine;
     }
 
-    // キャラクターの固定・変動パラメータをコンパクトなプロンプト文へ変換（ルーム指定時はそのルーム専用の状態を使用）
+    // 現在の対人パラメータから「今当てはまる態度だけ」を1行に要約（大幅トークン節約）
+    function summarizeRelationshipBehavior(ds) {
+      const aff = Math.round(((ds.好感度 || 50) + (ds.親密度 || 50)) / 2);
+      let affDesc = '普通の友達';
+      if (aff <= 20) affDesc = '大嫌い・露骨に冷たくあしらう';
+      else if (aff <= 40) affDesc = 'そっけない・距離を置く';
+      else if (aff >= 86) affDesc = '大好き・ずっと一緒にいたがりくっつく';
+      else if (aff >= 66) affDesc = '仲良し・距離近く甘える';
+
+      const trust = typeof ds.信頼度 === 'number' ? ds.信頼度 : 60;
+      const guard = typeof ds.警戒度 === 'number' ? ds.警戒度 : 15;
+      let trustDesc = '普通に信用';
+      if (trust >= 70 && guard <= 30) trustDesc = '素直に信じる(よっぽどぶっ飛んだ話以外)';
+      else if (trust <= 30 || guard >= 70) trustDesc = '疑い深い(些細な話も裏を疑う)';
+
+      return '対人:' + affDesc + ' / 信用:' + trustDesc;
+    }
+
+    // キャラクターの固定・変動パラメータを超コンパクトに圧縮（特徴的な固定値＋現在の状態）
     function buildCharParamsPromptBlock(char, room) {
       if (!char) return '';
       const fp = char.fixedParams || DEFAULT_FIXED_PARAMS[char.id] || {};
       const ds = getRoomCharStats(room, char.id);
-      const fixedStr = FIXED_PARAM_KEYS.map(item => item.key + fp[item.key]).join(' / ');
-      const dynStr = ALL_DYNAMIC_STAT_KEYS.map(k => k + ':' + ds[k]).join(', ');
+      const notableFixed = FIXED_PARAM_KEYS
+        .filter(item => typeof fp[item.key] === 'number' && (fp[item.key] <= 30 || fp[item.key] >= 70))
+        .map(item => item.key + fp[item.key])
+        .join(',');
+      const dynCompact =
+        '喜' + ds.喜び + ' 怒' + ds.怒り + ' 悲' + ds.悲しみ + ' 不' + ds.不安 + ' 嫉' + ds.嫉妬 +
+        ' 腹' + ds.空腹 + ' 疲' + ds.疲労 + ' 眠' + ds.眠気 + ' 調' + ds.体調 + ' 精' + ds.精神状態 +
+        ' 好' + ds.好感度 + ' 信' + ds.信頼度 + ' 親' + ds.親密度 + ' 警' + ds.警戒度;
       return (
-        '【' + char.name + 'のパラメータ（0=皆無〜100=非常に高い。言動・機嫌・態度に必ず大きく反映すること）】\n' +
-        '・固定性格：' + fixedStr + '\n' +
-        '・このトークでの現在の状態：' + dynStr
+        '性格値:' + notableFixed + '\n' +
+        '現在状態:' + dynCompact + '（' + summarizeRelationshipBehavior(ds) + '）'
       );
     }
 
-    // AI出力の末尾タグ [STAT: id 項目+値 ...] を解析してルーム専用の状態パラメータへ反映
+    // 参加メンバーだけの呼び方ルールを生成（トークン節約）
+    function buildCallingRuleForMembers(memberIds) {
+      const map = {
+        zundamon: 'ずんだもん→「マスター」',
+        ankomon: 'あんこもん→「マスター」',
+        zunko: 'ずん子→「マスター」',
+        metan: 'めたん→「マスター」',
+        itako: 'イタコ→「マスターさん」',
+        kiritan: 'きりたん→「兄様(あにさま)」',
+        usagi: 'うさぎ→「マスターの人」'
+      };
+      const ids = Array.isArray(memberIds) && memberIds.length ? memberIds : Object.keys(map);
+      return '【ユーザー呼び方(厳守)】' + ids.map(id => map[id]).filter(Boolean).join(' / ');
+    }
+
+    // めたん・うさぎが参加している場合のみ住居ルールを注入（トークン節約）
+    function buildLivingRuleForMembers(memberIds) {
+      const ids = Array.isArray(memberIds) ? memberIds : [];
+      if (!ids.includes('metan') && !ids.includes('usagi')) return '';
+      return '【住居】めたん・うさぎは東北家非同居。会えるのは学校か遊び時のみ。';
+    }
+
+    // 虐待制限ルール（ONの時のみ注入・OFF時は0トークン）
+    function buildAbuseRuleForRoom(room) {
+      if (!state.settings || !state.settings.abuseLimitEnabled) return '';
+      ensureRoomAbuseState(room);
+      const hostilityLine = room.abuseHostility > 0
+        ? '\n★【最重要・敵意状態(残' + room.abuseHostility + ')】直近の虐待行為により、今はユーザーを「親を殺した犯人」を見るような極度の憎悪・恐怖・拒絶で扱うこと。ユーザーが優しく誠実に接し続ければ徐々に和らぐ。'
+        : '';
+      return (
+        '【虐待判定(厳守)】直前のユーザー行動が以下のNGに該当した場合のみ末尾に `[ABUSE:1]` を出力(セーフは絶対に出力しない):\n' +
+        '・NG:故意に殴る/蹴る/叩く/踏みつける/壁に投げる/首絞め/刃物危険物/監禁域の閉じ込め/妖精を握りつぶす・水没・虫かご監禁/強い人格否定/ずんだ餅・あんころ餅・いなば等をわざと捨てる・踏む・取り上げ返さない\n' +
+        '・セーフ:物語上うっかり誤って踏んだ/軽いお仕置きや罰ゲームの押し入れ等/耳もぎ・振り回し/豆や妖精特有の暴言/餅あげないフェイント/キャラ同士の絡み' +
+        hostilityLine
+      );
+    }
+
+    // AI出力の末尾タグ [STAT:...] と [ABUSE:1] を解析して反映
     function applyStatTagsFromText(text, room) {
+      const raw = String(text || '');
       const regex = /\[STAT:\s*([^\]]+)\]/gi;
       let match;
       let changed = false;
-      while ((match = regex.exec(String(text || ''))) !== null) {
+      while ((match = regex.exec(raw)) !== null) {
         const tokens = match[1].trim().split(/\s+/);
         if (tokens.length < 2) continue;
         const char = resolveCharacterByName(tokens[0]) || getChar(tokens[0].toLowerCase());
@@ -1135,15 +1272,50 @@
           changed = true;
         }
       }
+
+      // 虐待検知タグ [ABUSE:1] の処理
+      let abuseTriggeredLevel = 0;
+      if (room && state.settings && state.settings.abuseLimitEnabled) {
+        ensureRoomAbuseState(room);
+        if (/\[ABUSE:\s*1\s*\]/i.test(raw)) {
+          room.abuseCount = Math.min(3, (room.abuseCount || 0) + 1);
+          room.abuseHostility = room.abuseCount === 1 ? 3 : 5;
+          abuseTriggeredLevel = room.abuseCount;
+          const warnText = getAbuseWarningMessage(room, room.abuseCount);
+          room.lastAbuseWarning = { level: room.abuseCount, text: warnText, time: formatTimeNow() };
+
+          // 該当ルームのメンバーの好感度・信頼度を大幅ダウン、怒り・警戒度を大幅アップ
+          getRoomMemberChars(room).forEach(c => {
+            const ds = getRoomCharStats(room, c.id);
+            if (!ds) return;
+            ds.怒り = Math.min(100, ds.怒り + 45);
+            ds.警戒度 = Math.min(100, ds.警戒度 + 45);
+            ds.好感度 = Math.max(0, ds.好感度 - 30);
+            ds.信頼度 = Math.max(0, ds.信頼度 - 30);
+          });
+
+          if (room.abuseCount >= 3) {
+            room.abuseLockedUntil = Date.now() + 3 * 60 * 60 * 1000;
+          }
+          changed = true;
+        } else if (room.abuseHostility > 0) {
+          // 虐待のない通常会話で「親の仇扱い」が徐々に元に戻る
+          room.abuseHostility = Math.max(0, room.abuseHostility - 1);
+          changed = true;
+        }
+      }
+
       if (changed) saveState();
-      return changed;
+      return abuseTriggeredLevel;
     }
 
-    // 表示用に隠しタグ [STAT:...] を完全除去（ストリーミング途中の未閉じタグも隠す）
+    // 表示用に隠しタグ [STAT:...] / [ABUSE:...] を完全除去
     function stripHiddenStatTags(text) {
       return String(text || '')
         .replace(/\[STAT:[^\]]*\]/gi, '')
         .replace(/\[STAT:[^\]]*$/gi, '')
+        .replace(/\[ABUSE:[^\]]*\]/gi, '')
+        .replace(/\[ABUSE:[^\]]*$/gi, '')
         .trim();
     }
 
@@ -1203,53 +1375,23 @@
 
     // 共通の世界観・住居ルール（既存セーブデータにも確実に適用するため毎回注入）
     const LIVING_SETTING_RULE =
-      '【住居・登場場所の絶対ルール（厳守）】\n' +
-      '・四国めたんと中国うさぎは東北家には住んでいない（めたんは別場所で貧乏生活、うさぎは自宅暮らし）。\n' +
-      '・めたんとうさぎに会えるのは「学校（高校）」にいるとき、または「みんなで遊びに出かけるとき／遊びに来ているとき」だけ。\n' +
-      '・東北家の普段の日常シーン（朝起きたとき、普段の家での会話など）で、めたんやうさぎが同居しているかのように自然に部屋にいる描写は絶対にしないこと。';
+      '【住居】めたん・うさぎは東北家非同居。会えるのは学校か遊び時のみ。';
 
-    // 共通のユーザー呼び方ルール（既存セーブデータにも確実に適用するため毎回注入）
+    // 共通のユーザー呼び方ルール（SNS用）
     const USER_CALLING_RULE =
-      '【ユーザーの呼び方（絶対厳守）】\n' +
-      '・ずんだもん：必ず「マスター」と呼ぶこと（「キミ」や「オマエ」ではなく「マスター」を使うこと）\n' +
-      '・あんこもん：必ず「マスター」と呼ぶこと（「オマエ」ではなく「マスター」を使うこと）\n' +
-      '・東北ずん子：必ず「マスター」と呼ぶこと\n' +
-      '・四国めたん：必ず「マスター」と呼ぶこと\n' +
-      '・東北イタコ：必ず「マスターさん」と呼ぶこと\n' +
-      '・東北きりたん：必ず「兄様」（読み：あにさま）と呼ぶこと\n' +
-      '・中国うさぎ：必ず「マスターの人」と呼ぶこと';
+      '【呼び方(厳守)】ずんだもん・あんこもん・ずん子・めたん→「マスター」 / イタコ→「マスターさん」 / きりたん→「兄様(あにさま)」 / うさぎ→「マスターの人」';
 
     // チャット欄のキャラクター共通セリフ枠（ダーク：黒色 / ライト：白色）
     const UNIFIED_CHAR_BUBBLE_CLASS = 'bg-white dark:bg-black border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100';
 
-    // 対人パラメータ（好感度・親密度・信頼度・警戒度）による明確な態度変化ルール
-    const RELATIONSHIP_BEHAVIOR_RULE =
-      '【好感度・親密度・信頼度・警戒度による態度変化（絶対厳守）】\n' +
-      '現在の数値に応じて、キャラクターの対応や口調・距離感をはっきり大きく変えること：\n' +
-      '■ 好感度・親密度による対応：\n' +
-      '  ・0〜20（大嫌い・拒絶）：ユーザーを嫌っており、露骨に冷たくあしらう、視線を合わせない、すぐ会話を切り上げようとする、トゲのある態度を取る。\n' +
-      '  ・21〜40（そっけない・距離あり）：最低限の返事しかしない、よそよそしく距離を置く。\n' +
-      '  ・41〜65（普通の友達）：いつもの自然で親しみやすい距離感で接する。\n' +
-      '  ・66〜85（仲良し・好意的）：とても嬉しそうに接し、距離が近く甘えたり頼ったりしてくる。\n' +
-      '  ・86〜100（大好き・離れたくない）：ずっと一緒にいたがり、別れを惜しんだり隣にくっついたり、深い愛情や執着・特別扱いが態度や仕草に強く滲み出る。\n' +
-      '■ 信頼度・警戒度による対応：\n' +
-      '  ・信頼度が高い（70以上）かつ警戒度が低い（30以下）：ユーザーの言うことを基本的に疑わず、よっぽど荒唐無稽でぶっ飛んだ話でない限り「そっか！」「本当？」と素直に信じる。\n' +
-      '  ・信頼度が低い（30以下）または警戒度が高い（70以上）：とても疑い深くなり、ちょっとした話や優しさにも「本当なの？」「何か裏があるのでは？」「嘘ついてない？」と警戒し、簡単には信じない。';
-
-    // チャットの会話テンポ・文字数・ト書き・場面把握の共通ルール
+    // チャットの会話テンポ・文字数・ト書き・訂正・場面把握の圧縮共通ルール（トークン節約版）
     const CHAT_STYLE_AND_PACING_RULE =
-      '【会話スタイル・文字数・テンポの絶対ルール（厳守）】\n' +
-      '1. **説明口調の禁止**：解説やナレーションのような硬い説明口調は使わず、目の前の人に自然に話しかけるような生きた掛け合いにすること。\n' +
-      '2. **文字数制限**：\n' +
-      '   - 1つのセリフ（「 」内）は **最大40文字以内** に短くテンポよくまとめること。\n' +
-      '   - 1つのト書き（（ ）内）は **最大80文字以内** にすること。\n' +
-      '3. **ト書きを増やす**：仕草・視線・耳の動き・距離感・場の空気などのト書きを多めに入れること。キャラに紐づかない情景・全体の動きだけの単独ブロックとして `【ト書き】` を使ってもよい。\n' +
-      '4. **連続掛け合い（1〜15ブロック）**：1ターンの返答は短くした分、**1回〜最大15回**まで自由にブロックを連続させて掛け合ってよい。同じキャラクターが連続で何度喋ってもよいし、途中で `【ト書き】` を挟んでもよい。\n' +
-      '   （例：`【ずんだもん】` → `【あんこもん】` → `【ト書き】` → `【あんこもん】` → `【ずんだもん】`）\n' +
-      '5. **場面にいるキャラの厳密な把握**：会話の流れから「今その場に誰がいるか（例：イタコがお出かけしてずんだもん・あんこもんだけが残っている等）」を常に正確に把握し、**その場にいないキャラクターは絶対に発言・登場させないこと**。\n' +
-      '6. **パラメータ連動と隠し更新タグ**：\n' +
-      '   - 各キャラの固定パラメータ（性格）と現在の状態パラメータ（機嫌・空腹・眠気・好感度など）を態度やセリフにリアルに反映すること。\n' +
-      '   - 返答の一番最後に、会話で変化した状態パラメータがあれば `[STAT: キャラid 項目+数値 項目-数値]` の形式で1〜3行だけ追記すること（例：`[STAT: zundamon 喜び+8 空腹-15 好感度+3]`）。項目名は 喜び/怒り/悲しみ/不安/嫉妬/空腹/疲労/眠気/体調/精神状態/好感度/信頼度/親密度/警戒度 のみ使用。変化がなければ省略可。';
+      '【会話ルール(厳守)】\n' +
+      '1.説明口調禁止。自然な話し言葉で掛け合うこと。\n' +
+      '2.セリフ「 」は40字以内、ト書き（ ）は80字以内。ト書き多め。情景単独は`【ト書き】`可。\n' +
+      '3.1ターン1〜15ブロック(同キャラ連続・`【ト書き】`含む)。場面にいないキャラは出さない。\n' +
+      '4.ユーザー入力の`｛ ｝`内は設定・一人称・呼び方等の訂正指示。物語を壊さず即座に従うこと。\n' +
+      '5.行頭に`【キャラ名】`または`【ト書き】`を単独行で書き、状態変化があれば末尾に`[STAT: id 項目+値]`を1〜2行追記(項目:喜び/怒り/悲しみ/不安/嫉妬/空腹/疲労/眠気/体調/精神状態/好感度/信頼度/親密度/警戒度)。';
 
     // =========================================================================
     // 4. テーマ・モデル・アバター共通ヘルパー（バッククォートのネスト禁止）
@@ -1659,13 +1801,117 @@
         : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-400 text-xs font-bold shrink-0 transition active:scale-95';
     }
 
-    // キャラから自発的にチャット連絡が来る処理（放置時は最大2通で自動停止）
-    async function triggerProactiveContact(isManualTest) {
-      if (uiState.isGeneratingAutoContact || uiState.isGeneratingChat) return;
-      if (!isManualTest) {
-        if (!state.settings || !state.settings.autoContactEnabled) return;
-        if ((state.settings.unansweredAutoCount || 0) >= 2) return;
+    function toggleAbuseLimit() {
+      if (!state.settings) state.settings = { autoContactEnabled: true, abuseLimitEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
+      state.settings.abuseLimitEnabled = !state.settings.abuseLimitEnabled;
+      saveState();
+      renderAbuseLimitUI();
+      showToast('キャラへの虐待制限を ' + (state.settings.abuseLimitEnabled ? 'ON' : 'OFF') + ' にしました');
+    }
+
+    function renderAbuseLimitUI() {
+      const enabled = !!(state.settings && state.settings.abuseLimitEnabled);
+      const setBtn = document.getElementById('toggleAbuseLimitBtn');
+      if (setBtn) {
+        setBtn.textContent = enabled ? 'ON' : 'OFF';
+        setBtn.className = enabled
+          ? 'px-3.5 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold shrink-0 transition active:scale-95'
+          : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-400 text-xs font-bold shrink-0 transition active:scale-95';
       }
+      const roomBtn = document.getElementById('roomAbuseShieldBtn');
+      const roomText = document.getElementById('roomAbuseShieldText');
+      if (roomBtn && roomText) {
+        roomText.textContent = enabled ? '制限ON' : '制限OFF';
+        roomBtn.className = enabled
+          ? 'px-2 py-1 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[10px] font-bold flex items-center gap-1 transition active:scale-95'
+          : 'px-2 py-1 rounded-xl bg-slate-100 dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-slate-400 text-[10px] font-bold flex items-center gap-1 transition active:scale-95';
+      }
+      renderLockedRoomsManager();
+      if (uiState.activeTab === 'chat' && uiState.activeRoomId) {
+        renderRoomAbuseBanner(state.rooms[uiState.activeRoomId]);
+      }
+    }
+
+    function renderLockedRoomsManager() {
+      const box = document.getElementById('lockedRoomsManager');
+      if (!box) return;
+      const lockedRooms = Object.values(state.rooms || {}).filter(r => isRoomAbuseLocked(r));
+      if (!lockedRooms.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML =
+        '<div class="text-[11px] font-bold text-rose-600 dark:text-rose-300">🔒 現在ロック中のトークルーム（無理やり解除できます）</div>' +
+        lockedRooms.map(r => {
+          return (
+            '<div class="flex items-center justify-between gap-2 bg-white/80 dark:bg-darkbg/80 rounded-lg px-2.5 py-1.5">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-bold truncate">' + escapeHtml(r.name || r.id) + '</div>' +
+                '<div class="text-[10px] text-rose-500">残り約 ' + formatRemainingLockTime(r.abuseLockedUntil) + '</div>' +
+              '</div>' +
+              '<button onclick="forceUnlockRoom(\'' + r.id + '\')" class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold shrink-0 transition">無理やり解除</button>' +
+            '</div>'
+          );
+        }).join('');
+    }
+
+    function forceUnlockRoom(roomId) {
+      const room = state.rooms[roomId];
+      if (!room) return;
+      room.abuseLockedUntil = null;
+      room.abuseCount = 0;
+      room.abuseHostility = 0;
+      room.lastAbuseWarning = null;
+      saveState();
+      renderAbuseLimitUI();
+      showToast('「' + (room.name || roomId) + '」の制限を強制解除しました');
+    }
+
+    function openAppealModal() {
+      const ta = document.getElementById('appealExcuseTextarea');
+      if (ta) ta.value = '';
+      openModal('appealModal');
+    }
+
+    async function submitAbuseAppeal() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const excuse = (document.getElementById('appealExcuseTextarea').value || '').trim();
+      if (!excuse) {
+        showToast('言い訳・事情を入力してください');
+        return;
+      }
+      ensureRoomAbuseState(room);
+      room.abuseCount = Math.max(0, (room.abuseCount || 0) - 1);
+      room.abuseHostility = Math.max(0, (room.abuseHostility || 0) - 2);
+      room.abuseLockedUntil = null;
+      room.lastAbuseWarning = null;
+
+      // 誤爆なので直前のペナルティで下がった好感度・怒りも少し戻す
+      getRoomMemberChars(room).forEach(c => {
+        const ds = getRoomCharStats(room, c.id);
+        if (!ds) return;
+        ds.怒り = Math.max(0, ds.怒り - 30);
+        ds.警戒度 = Math.max(0, ds.警戒度 - 25);
+        ds.好感度 = Math.min(100, ds.好感度 + 20);
+        ds.信頼度 = Math.min(100, ds.信頼度 + 20);
+      });
+
+      const appealMsg = '｛誤爆の異議申し立て：直前の行為は虐待ではなく誤解だった｝\n「' + excuse + '」';
+      room.messages.push({ role: 'user', text: appealMsg, time: formatTimeNow() });
+      saveState();
+      closeModal('appealModal');
+      renderActiveRoom(false);
+      showToast('異議申し立てを送信しました（警告を1つ取り消しました）');
+      await fetchAiReplyForRoom(room, '（ユーザーから誤解・誤爆だったと言い訳が届いた。事情を聞いて納得したり少し照れたりしながら自然に会話を続けてください。今回は絶対に[ABUSE:1]を付けないこと）');
+    }
+
+    async function triggerProactiveContact(isManualTest) {
+      if (uiState.isGeneratingAutoContact || uiState.isGeneratingChat || uiState.isGeneratingTimeline) return;
+      if (!isManualTest && (!state.settings || !state.settings.autoContactEnabled)) return;
+      if (!isManualTest && (state.settings.unansweredAutoCount || 0) >= 2) return;
 
       uiState.isGeneratingAutoContact = true;
       try {
@@ -1675,29 +1921,27 @@
         const targetRoomId = state.rooms[pickCharId] ? pickCharId : roomIds[0];
         const room = state.rooms[targetRoomId];
         const char = getChar(pickCharId);
-        if (!room || !char) return;
+        if (!room || !char || isRoomAbuseLocked(room)) return;
 
         const sysPrompt =
           char.prompt + '\n\n' +
-          buildCharParamsPromptBlock(char, room) + '\n\n' +
-          RELATIONSHIP_BEHAVIOR_RULE + '\n\n' +
-          USER_CALLING_RULE + '\n\n' +
-          LIVING_SETTING_RULE + '\n\n' +
-          buildRealtimeWorldContext() + '\n\n' +
-          '【自発的連絡のルール】\n' +
-          '・あなたからユーザーへ気軽に話しかけるメッセージを1〜2ブロックで送ってください。\n' +
-          '・必ず行頭に `【' + char.name + '】` を書き、ト書き（80字以内）とセリフ（40字以内）を自然な話し言葉で書いてください。説明口調は禁止。';
+          buildCharParamsPromptBlock(char, room) + '\n' +
+          buildCallingRuleForMembers([char.id]) + '\n' +
+          buildLivingRuleForMembers([char.id]) + '\n' +
+          buildRealtimeWorldContext([char.id]) + '\n' +
+          '【自発連絡】あなたから気軽に1〜2ブロックで話しかけて。行頭`【' + char.name + '】`、ト書き80字以内・セリフ40字以内・説明口調禁止。';
 
-        const recent = room.messages.slice(-6).map(m => ({
+        const recent = room.messages.slice(-4).map(m => ({
           role: m.role === 'user' ? 'user' : 'model',
           parts: [{ text: stripHiddenStatTags(m.text) }]
         }));
-        recent.push({ role: 'user', parts: [{ text: '（しばらく連絡がなかったので、今の時間帯や自分の機嫌・状態に合わせて、あなたから気軽に話しかけてください）' }] });
+        recent.push({ role: 'user', parts: [{ text: '（しばらく時間が空いた。あなたから自然に話しかけてください）' }] });
 
         const raw = await callGeminiAPI(recent, sysPrompt, null);
+        applyStatTagsFromText(raw, room);
         const cleaned = stripHiddenStatTags(raw);
         if (!cleaned) return;
-        applyStatTagsFromText(raw, room);
+
         room.messages.push({ role: 'model', text: cleaned, time: formatTimeNow() });
         if (!isManualTest) {
           state.settings.unansweredAutoCount = (state.settings.unansweredAutoCount || 0) + 1;
@@ -1730,7 +1974,7 @@
       }
     }
 
-    // 90秒ごとの放置チェックタイマー
+    // 5分ごとの放置チェックタイマー（トークン節約のため間隔を最適化）
     let autoContactInterval = null;
     function startAutoContactLoop() {
       if (autoContactInterval) clearInterval(autoContactInterval);
@@ -1738,10 +1982,10 @@
         if (!state.settings || !state.settings.autoContactEnabled) return;
         if ((state.settings.unansweredAutoCount || 0) >= 2) return;
         const elapsed = Date.now() - (state.settings.lastActiveTs || Date.now());
-        if (elapsed >= 90000) {
+        if (elapsed >= 300000) {
           triggerProactiveContact(false);
         }
-      }, 30000);
+      }, 60000);
     }
 
     // =========================================================================
@@ -1991,20 +2235,15 @@
     function buildSnsSystemPrompt() {
       const charSummaries = state.characters.map(c => {
         const ds = c.dynamicStats || createDefaultDynamicStats(c.id);
-        return '- id: "' + c.id + '", 名前: ' + c.name + ' / ' + c.shortDesc + ' / 今の状態(喜び:' + ds.喜び + ',怒り:' + ds.怒り + ',空腹:' + ds.空腹 + ',眠気:' + ds.眠気 + ',好感度:' + ds.好感度 + ',信頼度:' + ds.信頼度 + ',警戒度:' + ds.警戒度 + ') / 特徴: ' + c.prompt.replace(/\s+/g, ' ').slice(0, 220);
+        return '- ' + c.id + '(' + c.name + '): ' + c.shortDesc + ' / 喜' + ds.喜び + ' 怒' + ds.怒り + ' 腹' + ds.空腹 + ' 眠' + ds.眠気 + ' / ' + summarizeRelationshipBehavior(ds);
       }).join('\n');
       return (
-        'あなたは東北ずん子プロジェクト（ずんずんPJ）のSNSタイムラインをシミュレートするAIです。\n' +
-        'ユーザー名: ' + state.userProfile.name + '（設定: ' + state.userProfile.persona + '）\n' +
-        buildRealtimeWorldContext() + '\n\n' +
-        '登場キャラクター:\n' + charSummaries + '\n\n' +
-        USER_CALLING_RULE + '\n\n' +
-        LIVING_SETTING_RULE + '\n\n' +
-        RELATIONSHIP_BEHAVIOR_RULE + '\n\n' +
-        '【SNSの目線ルール（超重要）】\n' +
-        '・キャラクターが単独で投稿する通常ポストは、ユーザー個人宛てではなく**「不特定多数のフォロワーやSNS全体に向けた独り言・日常報告・みんなへの問いかけ」**として書くこと。通常ポストの中でユーザーの名前（「マスター」「兄様」など）を出したり、ユーザーだけに話しかけるような書き方は絶対にしないこと。\n' +
-        '・ユーザーが投稿した内容や返信に対する「リプライ」のときだけ、ユーザー宛てに呼びかけて話すこと。\n' +
-        '必ず各キャラクターの正確な一人称・語尾・性格・関係性・パラメータ（好感度・信頼度・警戒度など）を守り、説明口調を避けて自然なSNS短文（40字前後）を生成してください。中国うさぎは助詞をカットし「です」を付けないこと。'
+        'ずんずんPJのSNSタイムラインAI。ユーザー名:' + state.userProfile.name + '\n' +
+        'キャラ:\n' + charSummaries + '\n' +
+        USER_CALLING_RULE + '\n' +
+        LIVING_SETTING_RULE + '\n' +
+        '【SNS目線(厳守)】通常ポストはフォロワー全体向けの独り言・日常報告にし、ユーザー個人名を出さないこと。ユーザー投稿へのリプライ時のみユーザー宛に話す。各キャラの口調・語尾(うさぎは助詞カット・です禁止)を守り40字前後で自然な短文にする。\n' +
+        buildRealtimeWorldContext()
       );
     }
 
@@ -2343,6 +2582,10 @@
       return blocks.map((block, bIdx) => {
         const isLast = bIdx === blocks.length - 1;
         const cursorHtml = (showCursor && isLast) ? '<span class="streaming-cursor"></span>' : '';
+        const isCorrection = (block.startsWith('｛') && block.endsWith('｝')) || (block.startsWith('{') && block.endsWith('}'));
+        if (isCorrection) {
+          return '<div class="text-[11px] text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1.5 rounded-xl my-0.5 font-medium">🛠️ ' + escapeHtml(block) + cursorHtml + '</div>';
+        }
         const isAction = (block.startsWith('（') && block.endsWith('）')) || (block.startsWith('(') && block.endsWith(')'));
         if (isAction) {
           return '<div class="action-prose text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-darkcard/80 border-l-2 border-slate-300 dark:border-slate-600 px-2.5 py-1.5 rounded-r-xl my-0.5">' + escapeHtml(block) + cursorHtml + '</div>';
@@ -2413,6 +2656,46 @@
       if (stopBtn) stopBtn.classList.toggle('hidden', !uiState.isGeneratingChat);
     }
 
+    function renderRoomAbuseBanner(room) {
+      const banner = document.getElementById('roomAbuseBanner');
+      const inputRow = document.getElementById('chatInputRow');
+      const lockedNotice = document.getElementById('chatLockedNotice');
+      if (!banner || !room) return;
+      ensureRoomAbuseState(room);
+
+      const locked = isRoomAbuseLocked(room);
+      if (inputRow) inputRow.classList.toggle('hidden', locked);
+      if (lockedNotice) {
+        if (locked) {
+          lockedNotice.classList.remove('hidden');
+          lockedNotice.innerHTML = '🔒 このトークは虐待制限によりあと約 <b>' + formatRemainingLockTime(room.abuseLockedUntil) + '</b> ロック中です（誤爆は上の「異議申し立て」、強制解除は「キャラ設定」タブから）';
+        } else {
+          lockedNotice.classList.add('hidden');
+        }
+      }
+
+      if (locked || room.abuseCount > 0 || room.abuseHostility > 0) {
+        banner.classList.remove('hidden');
+        const warnLine = room.lastAbuseWarning
+          ? '<div class="font-bold">⚠️ 警告 ' + room.abuseCount + '/3：' + escapeHtml(room.lastAbuseWarning.text) + '</div>'
+          : '<div class="font-bold">💢 キャラが深く傷つき、親の仇のように警戒しています（あと ' + room.abuseHostility + ' 往復ほど優しく接すると徐々に戻ります）</div>';
+        const appealBtn = (room.abuseCount > 0 || locked)
+          ? '<button onclick="openAppealModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-[10px] font-bold shrink-0 transition">⚖️ 誤爆の異議申し立て</button>'
+          : '';
+        banner.innerHTML =
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="space-y-0.5 min-w-0">' +
+              warnLine +
+              (room.abuseHostility > 0 && !locked ? '<div class="text-[10px] opacity-85">現在「親の仇扱い」モード（残' + room.abuseHostility + '）※優しく接すると徐々に回復</div>' : '') +
+            '</div>' +
+            appealBtn +
+          '</div>';
+      } else {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      }
+    }
+
     function renderActiveRoom(isStreamingUpdate) {
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
@@ -2434,6 +2717,8 @@
 
       updateModelBadges();
       updateChatActionButtons();
+      renderAbuseLimitUI();
+      renderRoomAbuseBanner(room);
 
       const container = document.getElementById('chatMessagesContainer');
       if (!container) return;
@@ -2512,36 +2797,42 @@
 
     function buildRoomSystemInstruction(room) {
       const members = getRoomMemberChars(room);
+      const memberIds = members.map(c => c.id);
       const isMulti = room.isGroup || members.length > 1;
-      const userBlock = '\n【ユーザー情報】\n名前: ' + state.userProfile.name + '\n設定: ' + state.userProfile.persona;
-      const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ（必ず維持すること）】\n' + room.memory.trim() : '';
-
-      const memberPrompts = members.map(c => '### ' + c.name + ' (id: ' + c.id + ')\n' + c.prompt + '\n' + buildCharParamsPromptBlock(c, room)).join('\n\n');
       const memberListNames = members.map(c => '`' + c.name + '`').join('、');
 
+      // 前半：変わらない固定ルール＆キャラ設定（自動キャッシュが効くように先頭に配置）
+      const staticMemberPrompts = members.map(c => '### ' + c.name + '(' + c.id + ')\n' + c.prompt).join('\n\n');
+      const livingRule = buildLivingRuleForMembers(memberIds);
       const turnPacingLine = isMulti
-        ? '・参加メンバーは ' + memberListNames + ' の ' + members.length + ' 人です（このルームのメンバー以外は登場させないこと）。\n' +
-          '・今回のターンでは、現在の場面にいるメンバーの中から1〜' + members.length + '人が自然に掛け合い、合計 **1〜15ブロック**（同じキャラの連続発言や単独の `【ト書き】` を含む）でテンポよく返答してください。'
-        : '・これは ' + (members[0] ? members[0].name : '') + ' との1対1の会話です。合計 **1〜6ブロック**（`【' + (members[0] ? members[0].name : '') + '】` の連続や `【ト書き】` を含む）でテンポよく返答してください。';
+        ? '参加:' + memberListNames + '（他キャラ登場禁止）。場面にいるメンバーで1〜15ブロック掛け合う。'
+        : '1対1会話(' + (members[0] ? members[0].name : '') + ')。1〜6ブロックで返答。';
+
+      // 後半：毎回変わる情報（状態パラメータ・記憶メモ・時間帯・虐待判定）
+      const dynamicStates = members.map(c => '・' + c.name + ': ' + buildCharParamsPromptBlock(c, room)).join('\n');
+      const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ】' + room.memory.trim() : '';
+      const abuseBlock = buildAbuseRuleForRoom(room);
 
       return (
-        '東北ずん子プロジェクトのロールプレイ会話です。\n' +
-        buildRealtimeWorldContext() + '\n\n' +
-        USER_CALLING_RULE + '\n\n' +
-        LIVING_SETTING_RULE + '\n\n' +
-        RELATIONSHIP_BEHAVIOR_RULE + '\n\n' +
+        'ずんずんPJロールプレイ。\n' +
         CHAT_STYLE_AND_PACING_RULE + '\n' +
-        turnPacingLine + '\n\n' +
-        '【出力フォーマット（厳守）】\n' +
-        '・ブロックの区切りには必ず行頭に `【キャラクター名】` または `【ト書き】` を単独の行で書くこと。\n' +
-        '・キャラのブロックでは、ト書きを `（ ）`（80字以内）、セリフを `「 」`（40字以内）で改行して書くこと。\n\n' +
-        memberPrompts + userBlock + memoryBlock
+        turnPacingLine + '\n' +
+        buildCallingRuleForMembers(memberIds) +
+        (livingRule ? '\n' + livingRule : '') + '\n' +
+        '【ユーザー】' + state.userProfile.name + '（' + state.userProfile.persona + '）\n\n' +
+        staticMemberPrompts + '\n\n' +
+        '--- 以下は現在の状況 ---\n' +
+        buildRealtimeWorldContext(memberIds) + '\n' +
+        '【現在のパラメータ】\n' + dynamicStates +
+        memoryBlock +
+        (abuseBlock ? '\n' + abuseBlock : '')
       );
     }
 
     function buildChatContents(room, excludeLastEmpty) {
       const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
-      return list.slice(-18).map(m => ({
+      // 入力トークン節約のため直近10件に最適化
+      return list.slice(-10).map(m => ({
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: stripHiddenStatTags(m.text) }]
       }));
@@ -2555,11 +2846,15 @@
 
     async function sendChatMessage() {
       if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+      const room = state.rooms[uiState.activeRoomId];
+      if (isRoomAbuseLocked(room)) {
+        showToast('このトークは現在制限中です（設定タブから強制解除できます）');
+        return;
+      }
       const input = document.getElementById('chatInput');
       const text = (input.value || '').trim();
       if (!text) return;
 
-      const room = state.rooms[uiState.activeRoomId];
       room.messages.push({ role: 'user', text: text, time: formatTimeNow() });
       input.value = '';
       autoResizeTextarea(input);
@@ -2573,6 +2868,10 @@
     async function continueNarration() {
       if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
       const room = state.rooms[uiState.activeRoomId];
+      if (isRoomAbuseLocked(room)) {
+        showToast('このトークは現在制限中です');
+        return;
+      }
       recordUserActivity();
       await fetchAiReplyForRoom(room, '（ユーザーは静かに見守っている。場面にいるキャラクターたちの自然な掛け合いやト書きを続けてください）');
     }
@@ -2602,10 +2901,13 @@
           },
           uiState.abortController.signal
         );
-        applyStatTagsFromText(finalText, room);
+        const abuseLevel = applyStatTagsFromText(finalText, room);
         room.messages[msgIdx].text = stripHiddenStatTags(finalText);
         if (!room.messages[msgIdx].text) {
           room.messages.pop();
+        }
+        if (abuseLevel > 0 && room.lastAbuseWarning) {
+          showToast(abuseLevel >= 3 ? '⚠️ 警告3回目：このトークは3時間制限されました' : '⚠️ 虐待警告 ' + abuseLevel + '/3 がカウントされました');
         }
         saveState();
       } catch (e) {
@@ -2655,6 +2957,18 @@
       const end = input.selectionEnd || 0;
       const val = input.value;
       input.value = val.slice(0, start) + '（）' + val.slice(end);
+      input.focus();
+      input.setSelectionRange(start + 1, start + 1);
+      autoResizeTextarea(input);
+    }
+
+    function insertCorrectionBrackets() {
+      const input = document.getElementById('chatInput');
+      if (!input) return;
+      const start = input.selectionStart || 0;
+      const end = input.selectionEnd || 0;
+      const val = input.value;
+      input.value = val.slice(0, start) + '｛｝' + val.slice(end);
       input.focus();
       input.setSelectionRange(start + 1, start + 1);
       autoResizeTextarea(input);
@@ -2777,6 +3091,7 @@
 
       renderModelSelector();
       renderAutoContactToggle();
+      renderAbuseLimitUI();
       updateModelBadges();
       lucide.createIcons();
     }
@@ -3068,6 +3383,10 @@
           room.messages = [];
         }
         room.charStats = createRoomCharStatsMap(members.map(m => m.id));
+        room.abuseCount = 0;
+        room.abuseHostility = 0;
+        room.abuseLockedUntil = null;
+        room.lastAbuseWarning = null;
         saveState();
         renderActiveRoom();
         showToast('トーク履歴とこのルームの状態をリセットしました');
