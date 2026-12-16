@@ -94,7 +94,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="switchMainTab('settings')" title="現在のAIモデル（タップで変更）" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold flex items-center gap-1 hover:bg-emerald-500/20 transition active:scale-95">
+        <button onclick="openQuickModelModal()" title="現在のAIモデル（タップでクイック切替）" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold flex items-center gap-1 hover:bg-emerald-500/20 transition active:scale-95">
           <i data-lucide="cpu" class="w-3 h-3"></i>
           <span class="active-model-badge">4 Hydrogen</span>
         </button>
@@ -164,7 +164,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <h2 id="roomHeaderName" class="font-bold text-xs sm:text-sm truncate">キャラ名</h2>
-                <span class="active-model-badge px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold shrink-0">4 Hydrogen</span>
+                <button onclick="openQuickModelModal()" title="会話中でもモデルをワンタップ切替" class="active-model-badge px-1.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold shrink-0 transition active:scale-95">4 Hydrogen</button>
               </div>
               <p id="roomHeaderSub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">関係性</p>
             </div>
@@ -443,11 +443,33 @@
           <div class="flex items-center justify-between">
             <label class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <i data-lucide="cpu" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>使用するAIモデル（ワンタップ切替）</span>
+              <span>メイン会話用AIモデル（高性能）</span>
             </label>
             <span class="active-model-badge text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">4 Hydrogen</span>
           </div>
           <div id="modelSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 役割別モデル最適化（低コスト補助モデル）＆ APIプロバイダー分離構成 -->
+        <div class="pt-3 border-t border-slate-200 dark:border-darkborder space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-500"></i>
+                <span>補助処理用・低コストモデル</span>
+              </div>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">履歴要約・返信候補・キャラ自発会話・自動連絡に使用</p>
+            </div>
+            <span id="lowCostModelBadge" class="px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-sky-600 dark:text-sky-300 text-[10px] font-bold shrink-0">3.8 Flash</span>
+          </div>
+          <div id="lowCostModelGrid" class="grid grid-cols-2 gap-1.5"></div>
+          <div class="p-2.5 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder flex items-center justify-between gap-2 text-[10px]">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-700 dark:text-slate-200">🔌 APIプロバイダー分離層: <span id="activeProviderLabel" class="text-emerald-500">Google Gemini</span></div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5">将来のOpenAI互換プロバイダー追加にも対応した独立アーキテクチャ</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold shrink-0">稼働中</span>
+          </div>
         </div>
 
         <!-- キャラからの自動連絡 ON/OFF（節約リミッター付き） -->
@@ -901,6 +923,59 @@
       </div>
     </div>
 
+    <!-- 12. キャラクター間関係性の手動修正モーダル -->
+    <div id="relationEditModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md max-h-[88vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 id="relEditModalTitle" class="font-bold text-sm flex items-center gap-1.5">
+            <span>💞 関係性を修正</span>
+          </h3>
+          <button onclick="closeModal('relationEditModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug shrink-0">
+          この方向（A → B）の評価を手動で調整できます。逆方向（B → A）とは独立して保存されます。
+        </p>
+        <div id="relEditSlidersContainer" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 text-xs"></div>
+        <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-slate-200 dark:border-darkborder">
+          <button onclick="resetRelationEditPair()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-semibold transition">初期値へ戻す</button>
+          <div class="flex gap-2">
+            <button onclick="closeModal('relationEditModal')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+            <button onclick="saveRelationEdit()" class="px-4 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">保存する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13. クイックAIモデル切替モーダル（チャット途中でも即切替） -->
+    <div id="quickModelModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
+            <span>AIモデル・役割別クイック切替</span>
+          </h3>
+          <button onclick="closeModal('quickModelModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-3 text-xs">
+          <div class="space-y-1.5">
+            <div class="font-bold text-[11px] text-slate-600 dark:text-slate-300">💬 メイン会話用モデル（チャット・SNS）</div>
+            <div id="quickMainModelList" class="grid grid-cols-1 gap-1.5"></div>
+          </div>
+          <div class="space-y-1.5 pt-2 border-t border-slate-200 dark:border-darkborder">
+            <div class="font-bold text-[11px] text-slate-600 dark:text-slate-300">⚡ 低コスト補助モデル（要約・自発会話・返信候補）</div>
+            <div id="quickLowCostModelList" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+        <div class="flex justify-end shrink-0 pt-1">
+          <button onclick="closeModal('quickModelModal')" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- トースト通知 -->
     <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
       <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
@@ -916,6 +991,8 @@
     const API_KEY_STORAGE = 'zunzun_custom_apikey';
     const THEME_STORAGE = 'zunzun_theme';
     const MODEL_STORAGE = 'zunzun_selected_model';
+    const LOW_COST_MODEL_STORAGE = 'zunzun_low_cost_model';
+    const PROVIDER_STORAGE = 'zunzun_ai_provider';
     const USAGE_STORAGE = 'zunzun_api_usage_v1';
 
     const FEATURE_LABELS = {
@@ -1572,6 +1649,9 @@
       editingCharId: null,
       editingMsgIndex: null,
       editingLifeCharId: null,
+      editingRelFromId: null,
+      editingRelToId: null,
+      editingRelDraft: null,
       statusModalCharId: 'zundamon',
       statusModalRoomId: null,
       newRoomIconPreset: 'collage',
@@ -2496,11 +2576,85 @@
                   '<div class="text-[10px] text-slate-400">相手からの親密度: ' + (reverseRel ? reverseRel.親密度 : 65) + ' ／ 信頼: ' + (reverseRel ? reverseRel.信頼度 : 65) + '</div>' +
                 '</div>' +
               '</div>' +
+              '<button type="button" onclick="openRelationEditModal(\'' + fromId + '\', \'' + target.id + '\')" class="px-2 py-1 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-rose-500 text-[10px] font-bold shrink-0 transition active:scale-95">✏️ 修正</button>' +
             '</div>' +
             '<div class="grid grid-cols-2 gap-x-3 gap-y-1.5">' + bars + '</div>' +
           '</div>'
         );
       }).join('');
+    }
+
+    function openRelationEditModal(fromId, toId) {
+      const fromChar = getChar(fromId);
+      const toChar = getChar(toId);
+      const rel = getRelation(fromId, toId);
+      if (!fromChar || !toChar || !rel) return;
+
+      uiState.editingRelFromId = fromId;
+      uiState.editingRelToId = toId;
+      uiState.editingRelDraft = Object.assign({}, rel);
+
+      const titleEl = document.getElementById('relEditModalTitle');
+      if (titleEl) titleEl.textContent = '💞 ' + fromChar.name + ' → ' + toChar.name + ' の関係性を修正';
+      renderRelationEditSliders();
+      openModal('relationEditModal');
+    }
+
+    function renderRelationEditSliders() {
+      const container = document.getElementById('relEditSlidersContainer');
+      const draft = uiState.editingRelDraft;
+      if (!container || !draft) return;
+
+      container.innerHTML = RELATION_KEYS.map(item => {
+        const val = typeof draft[item.key] === 'number' ? draft[item.key] : 50;
+        return (
+          '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1">' +
+            '<div class="flex items-center justify-between text-xs">' +
+              '<span class="font-semibold">' + item.key + '</span>' +
+              '<span id="relDraftVal_' + item.key + '" class="font-bold text-rose-500">' + val + '</span>' +
+            '</div>' +
+            '<input type="range" min="0" max="100" value="' + val + '" oninput="updateRelationEditSlider(\'' + item.key + '\', this.value)" class="w-full h-1.5 accent-rose-500 cursor-pointer">' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function updateRelationEditSlider(key, val) {
+      if (!uiState.editingRelDraft) return;
+      const num = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      uiState.editingRelDraft[key] = num;
+      const el = document.getElementById('relDraftVal_' + key);
+      if (el) el.textContent = num;
+    }
+
+    function saveRelationEdit() {
+      const fromId = uiState.editingRelFromId;
+      const toId = uiState.editingRelToId;
+      const draft = uiState.editingRelDraft;
+      const rel = getRelation(fromId, toId);
+      if (!rel || !draft) return;
+
+      RELATION_KEYS.forEach(item => {
+        if (typeof draft[item.key] === 'number') {
+          rel[item.key] = Math.max(0, Math.min(100, draft[item.key]));
+        }
+      });
+      saveState();
+      closeModal('relationEditModal');
+      renderLifeRelationsView();
+      const fromChar = getChar(fromId);
+      const toChar = getChar(toId);
+      showToast((fromChar ? fromChar.name : fromId) + ' → ' + (toChar ? toChar.name : toId) + ' の関係性を更新しました');
+    }
+
+    function resetRelationEditPair() {
+      const fromId = uiState.editingRelFromId;
+      const toId = uiState.editingRelToId;
+      const defAll = createDefaultCharRelations();
+      if (!defAll[fromId] || !defAll[fromId][toId]) return;
+      uiState.editingRelDraft = Object.assign({}, defAll[fromId][toId]);
+      renderRelationEditSliders();
+      showToast('このペアの関係性を初期値に戻しました（「保存する」で確定）');
     }
 
     // ---- キャラ別・個別記憶＆思い出アルバム ----
@@ -2789,7 +2943,7 @@
           'ずんずんPJのキャラ同士の日常自発会話シミュレーター。JSONのみ出力。',
           schema,
           'char_auto_chat',
-          'gemini-3.8-flash'
+          getLowCostModelId()
         );
         const parsed = JSON.parse(raw);
         const validLines = Array.isArray(parsed.lines)
@@ -3091,13 +3245,30 @@
       return AVAILABLE_MODELS[0].id;
     }
 
+    function getLowCostModelId() {
+      const saved = localStorage.getItem(LOW_COST_MODEL_STORAGE);
+      if (saved && AVAILABLE_MODELS.some(m => m.id === saved)) return saved;
+      return 'gemini-3.8-flash';
+    }
+
     function selectModel(modelId) {
       if (!AVAILABLE_MODELS.some(m => m.id === modelId)) return;
       localStorage.setItem(MODEL_STORAGE, modelId);
       updateModelBadges();
       renderModelSelector();
+      renderQuickModelModalLists();
       const found = AVAILABLE_MODELS.find(m => m.id === modelId);
-      showToast('AIモデルを ' + (found ? found.label : modelId) + ' に切り替えました');
+      showToast('メインAIモデルを ' + (found ? found.label : modelId) + ' に切り替えました');
+    }
+
+    function selectLowCostModel(modelId) {
+      if (!AVAILABLE_MODELS.some(m => m.id === modelId)) return;
+      localStorage.setItem(LOW_COST_MODEL_STORAGE, modelId);
+      updateModelBadges();
+      renderLowCostModelSelector();
+      renderQuickModelModalLists();
+      const found = AVAILABLE_MODELS.find(m => m.id === modelId);
+      showToast('低コスト補助モデルを ' + (found ? found.label : modelId) + ' に設定しました');
     }
 
     function updateModelBadges() {
@@ -3106,64 +3277,138 @@
       document.querySelectorAll('.active-model-badge').forEach(el => {
         el.textContent = found.shortLabel;
       });
+      const lowId = getLowCostModelId();
+      const lowFound = AVAILABLE_MODELS.find(m => m.id === lowId) || AVAILABLE_MODELS[3];
+      const lowBadge = document.getElementById('lowCostModelBadge');
+      if (lowBadge && lowFound) lowBadge.textContent = lowFound.shortLabel;
     }
 
-    function buildCharAvatarHtml(char, sizeCls, textCls) {
-      if (!char) return buildGroupAvatarHtml(sizeCls, textCls);
+    function openQuickModelModal() {
+      renderQuickModelModalLists();
+      openModal('quickModelModal');
+    }
+
+    function renderQuickModelModalLists() {
+      const mainEl = document.getElementById('quickMainModelList');
+      const lowEl = document.getElementById('quickLowCostModelList');
+      const curMain = getSelectedModelId();
+      const curLow = getLowCostModelId();
+
+      if (mainEl) {
+        mainEl.innerHTML = AVAILABLE_MODELS.map(m => {
+          const active = m.id === curMain;
+          return (
+            '<button onclick="selectModel(\'' + m.id + '\')" class="text-left p-2.5 rounded-xl border transition active:scale-[0.99] ' +
+            (active ? 'bg-emerald-500/15 border-emerald-500' : 'bg-slate-50 dark:bg-darkbg border-slate-200 dark:border-darkborder hover:border-emerald-500/50') + '">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-bold text-xs">' + escapeHtml(m.label) + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ' + (active ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-600 dark:text-slate-300') + '">' + escapeHtml(m.badge) + '</span>' +
+              '</div>' +
+              '<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">' + escapeHtml(m.desc) + '</p>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      if (lowEl) {
+        lowEl.innerHTML = AVAILABLE_MODELS.map(m => {
+          const active = m.id === curLow;
+          return (
+            '<button onclick="selectLowCostModel(\'' + m.id + '\')" class="text-left p-2 rounded-xl border transition active:scale-[0.99] ' +
+            (active ? 'bg-sky-500/15 border-sky-500' : 'bg-slate-50 dark:bg-darkbg border-slate-200 dark:border-darkborder hover:border-sky-500/50') + '">' +
+              '<div class="font-bold text-[11px] truncate">' + escapeHtml(m.shortLabel) + '</div>' +
+              '<div class="text-[9px] text-slate-500 dark:text-slate-400">' + escapeHtml(m.badge) + '</div>' +
+            '</button>'
+          );
+        }).join('');
+      }
+    }
+
+    function renderLowCostModelSelector() {
+      const grid = document.getElementById('lowCostModelGrid');
+      if (!grid) return;
+      const curLow = getLowCostModelId();
+      grid.innerHTML = AVAILABLE_MODELS.map(m => {
+        const active = m.id === curLow;
+        return (
+          '<button onclick="selectLowCostModel(\'' + m.id + '\')" class="text-left p-2 rounded-xl border transition active:scale-[0.99] ' +
+          (active ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40' : 'bg-white dark:bg-darkbg border-slate-200 dark:border-darkborder hover:border-sky-500/50') + '">' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="font-bold text-[11px] truncate">' + escapeHtml(m.shortLabel) + '</span>' +
+              '<span class="px-1 py-0.5 rounded text-[9px] font-bold ' + (active ? 'bg-sky-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-300') + '">' + escapeHtml(m.badge) + '</span>' +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function buildUserAvatarHtml(sizeClass, textSizeClass) {
+      const sz = sizeClass || 'w-10 h-10';
+      const ts = textSizeClass || 'text-sm';
+      const img = state.userProfile && state.userProfile.avatarImage;
+      if (img) {
+        return '<img src="' + escapeHtml(img) + '" alt="あなた" class="' + sz + ' rounded-full object-cover border border-sky-400/40 shadow-sm shrink-0">';
+      }
+      const initial = ((state.userProfile && state.userProfile.name) || 'あ').slice(0, 1);
+      return '<div class="' + sz + ' rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold flex items-center justify-center shadow-sm shrink-0 ' + ts + '">' + escapeHtml(initial) + '</div>';
+    }
+
+    function buildCharAvatarHtml(char, sizeClass, textSizeClass) {
+      const sz = sizeClass || 'w-10 h-10';
+      const ts = textSizeClass || 'text-lg';
+      if (!char) {
+        return '<div class="' + sz + ' rounded-full bg-slate-500 text-white flex items-center justify-center shrink-0 ' + ts + '">🌿</div>';
+      }
       if (char.avatarImage) {
-        return '<img src="' + escapeHtml(char.avatarImage) + '" alt="' + escapeHtml(char.name) + '" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
+        return '<img src="' + escapeHtml(char.avatarImage) + '" alt="' + escapeHtml(char.name) + '" class="' + sz + ' rounded-full object-cover border border-slate-300/50 dark:border-darkborder shadow-sm shrink-0">';
       }
-      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br ' + (char.avatarBg || 'from-emerald-400 to-teal-500') + ' flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">' + escapeHtml(char.emoji || '🌿') + '</div>';
+      const bg = char.avatarBg || 'from-emerald-400 to-teal-500';
+      return '<div class="' + sz + ' rounded-full bg-gradient-to-br ' + bg + ' text-white flex items-center justify-center shadow-sm shrink-0 ' + ts + '">' + (char.emoji || '🌿') + '</div>';
     }
 
-    function buildUserAvatarHtml(sizeCls, textCls) {
-      if (state.userProfile && state.userProfile.avatarImage) {
-        return '<img src="' + escapeHtml(state.userProfile.avatarImage) + '" alt="user" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
-      }
-      const initial = (state.userProfile && state.userProfile.name ? state.userProfile.name : 'マ').slice(0, 1);
-      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold flex items-center justify-center ' + (textCls || 'text-sm') + ' shrink-0 shadow-sm">' + escapeHtml(initial) + '</div>';
+    function buildGroupAvatarHtml(sizeClass, textSizeClass) {
+      const sz = sizeClass || 'w-10 h-10';
+      const ts = textSizeClass || 'text-base';
+      return '<div class="' + sz + ' rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 text-white flex items-center justify-center shadow-sm shrink-0 ' + ts + '">🏠</div>';
     }
 
-    function buildGroupAvatarHtml(sizeCls, textCls) {
-      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">🏠</div>';
-    }
-
-    // ルーム専用のアイコン描画（個別キャラ／カスタム画像／メンバー自動コラージュ／絵文字プリセット）
-    function buildRoomAvatarHtml(room, sizeCls, textCls) {
-      if (!room) return buildGroupAvatarHtml(sizeCls, textCls);
+    function buildRoomAvatarHtml(room, sizeClass, textSizeClass) {
+      const sz = sizeClass || 'w-10 h-10';
+      const ts = textSizeClass || 'text-base';
+      if (!room) return buildGroupAvatarHtml(sz, ts);
       const members = getRoomMemberChars(room);
-      if (members.length === 1 && !room.iconImage && (!room.iconPreset || room.iconPreset === 'collage')) {
-        return buildCharAvatarHtml(members[0], sizeCls, textCls);
+      if (!room.isGroup && members.length === 1 && !room.iconImage) {
+        return buildCharAvatarHtml(members[0], sz, ts);
       }
       if (room.iconImage) {
-        return '<img src="' + escapeHtml(room.iconImage) + '" alt="' + escapeHtml(room.name) + '" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
+        return '<img src="' + escapeHtml(room.iconImage) + '" alt="' + escapeHtml(room.name) + '" class="' + sz + ' rounded-full object-cover border border-slate-300/50 dark:border-darkborder shadow-sm shrink-0">';
       }
-      const presetId = room.iconPreset || 'collage';
+      const presetId = room.iconPreset || (room.id === 'group' ? 'house' : 'collage');
       if (presetId === 'collage' && members.length >= 2) {
-        const picks = members.slice(0, 4);
-        const gridCols = picks.length === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2';
-        const cells = picks.map(c => {
+        const tiles = members.slice(0, 4).map(c => {
           if (c.avatarImage) {
-            return '<img src="' + escapeHtml(c.avatarImage) + '" class="w-full h-full object-cover">';
+            return '<img src="' + escapeHtml(c.avatarImage) + '" alt="" class="w-full h-full object-cover">';
           }
-          return '<div class="w-full h-full bg-gradient-to-br ' + (c.avatarBg || 'from-emerald-400 to-teal-500') + ' flex items-center justify-center text-[10px]">' + escapeHtml(c.emoji || '🌿') + '</div>';
+          return '<div class="w-full h-full bg-gradient-to-br ' + (c.avatarBg || 'from-emerald-400 to-teal-500') + ' flex items-center justify-center text-[10px] leading-none">' + (c.emoji || '🌿') + '</div>';
         }).join('');
-        return '<div class="' + sizeCls + ' rounded-full overflow-hidden grid ' + gridCols + ' gap-[1px] bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder shrink-0 shadow-sm">' + cells + '</div>';
+        return '<div class="' + sz + ' rounded-full overflow-hidden grid grid-cols-2 grid-rows-2 gap-px bg-slate-200 dark:bg-darkborder shadow-sm shrink-0">' + tiles + '</div>';
       }
       const preset = GROUP_ICON_PRESETS.find(p => p.id === presetId) || GROUP_ICON_PRESETS[1];
-      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br ' + preset.bg + ' flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">' + escapeHtml(preset.emoji) + '</div>';
+      return '<div class="' + sz + ' rounded-full bg-gradient-to-br ' + preset.bg + ' text-white flex items-center justify-center shadow-sm shrink-0 ' + ts + '">' + preset.emoji + '</div>';
     }
 
-    function renderIconPresetPicker(containerId, selectedId, onSelectFnName) {
+    function renderIconPresetPicker(containerId, activePresetId, onSelectFnName) {
       const el = document.getElementById(containerId);
       if (!el) return;
       el.innerHTML = GROUP_ICON_PRESETS.map(p => {
-        const active = p.id === selectedId;
+        const active = p.id === activePresetId;
         return (
-          '<button type="button" onclick="' + onSelectFnName + '(\'' + p.id + '\')" class="px-2 py-1 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition active:scale-95 ' +
-          (active ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300' : 'bg-slate-50 dark:bg-darkbg border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300') + '">' +
+          '<button type="button" onclick="' + onSelectFnName + '(\'' + p.id + '\')" title="' + escapeHtml(p.label) + '" class="px-2 py-1 rounded-xl border text-[11px] font-semibold flex items-center gap-1 transition active:scale-95 ' +
+          (active
+            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+            : 'bg-slate-50 dark:bg-darkbg border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:border-emerald-500/50') + '">' +
             '<span>' + p.emoji + '</span>' +
-            '<span>' + escapeHtml(p.label) + '</span>' +
+            '<span class="text-[10px]">' + escapeHtml(p.label) + '</span>' +
           '</button>'
         );
       }).join('');
@@ -3220,8 +3465,125 @@
     }
 
     // =========================================================================
-    // 5. API使用量・トークン消費の計測・保存・可視化
+    // 6. APIプロバイダー分離層 ＆ 通信（通常 / JSON / ストリーミング）
+    //    ※将来の OpenAI互換 / ローカルLLM プロバイダー追加を容易にする設計
     // =========================================================================
+    function getApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    const AIProviderRegistry = {
+      activeProviderId: localStorage.getItem(PROVIDER_STORAGE) || 'gemini',
+      providers: {
+        gemini: {
+          id: 'gemini',
+          label: 'Google Gemini',
+          async generate({ contents, systemInstruction, responseSchema, modelId, temperature }) {
+            const apiKey = getApiKey();
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(apiKey);
+            const payload = {
+              contents: contents,
+              generationConfig: { temperature: typeof temperature === 'number' ? temperature : 0.9 }
+            };
+            if (systemInstruction) {
+              payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+            if (responseSchema) {
+              payload.generationConfig.responseMimeType = 'application/json';
+              payload.generationConfig.responseSchema = responseSchema;
+            }
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              const errText = await res.text().catch(() => '');
+              throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
+            }
+            const json = await res.json();
+            const text = (((json.candidates || [])[0] || {}).content || {}).parts
+              ? json.candidates[0].content.parts.map(p => p.text || '').join('')
+              : '';
+            return { text: text, usageMetadata: json.usageMetadata || null };
+          },
+          async stream({ contents, systemInstruction, modelId, onChunk, signal, temperature }) {
+            const apiKey = getApiKey();
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
+            const payload = {
+              contents: contents,
+              generationConfig: { temperature: typeof temperature === 'number' ? temperature : 0.92 }
+            };
+            if (systemInstruction) {
+              payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: signal
+            });
+            if (!res.ok) {
+              const errText = await res.text().catch(() => '');
+              throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let fullText = '';
+            let lastUsageMetadata = null;
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || '';
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line.startsWith('data:')) continue;
+                const dataStr = line.slice(5).trim();
+                if (!dataStr || dataStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(dataStr);
+                  if (parsed.usageMetadata) lastUsageMetadata = parsed.usageMetadata;
+                  const parts = (((parsed.candidates || [])[0] || {}).content || {}).parts || [];
+                  const chunkText = parts.map(p => p.text || '').join('');
+                  if (chunkText) {
+                    fullText += chunkText;
+                    if (onChunk) onChunk(fullText);
+                  }
+                } catch (e) {
+                  // 不完全なJSONチャンクは無視
+                }
+              }
+            }
+            return { text: fullText, usageMetadata: lastUsageMetadata };
+          }
+        }
+      },
+      getProvider(providerId) {
+        return this.providers[providerId || this.activeProviderId] || this.providers.gemini;
+      }
+    };
+
+    async function callGeminiAPI(contents, systemInstruction, responseSchema, featureKey, overrideModelId) {
+      const modelId = overrideModelId || getSelectedModelId();
+      const provider = AIProviderRegistry.getProvider();
+      const result = await provider.generate({ contents, systemInstruction, responseSchema, modelId });
+      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
+      recordApiUsage(featureKey || 'other', modelId, result.usageMetadata, fallbackPrompt, result.text);
+      return result.text;
+    }
+
+    async function callGeminiStreamAPI(contents, systemInstruction, onChunk, signal, featureKey, overrideModelId) {
+      const modelId = overrideModelId || getSelectedModelId();
+      const provider = AIProviderRegistry.getProvider();
+      const result = await provider.stream({ contents, systemInstruction, modelId, onChunk, signal });
+      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
+      recordApiUsage(featureKey || 'chat_reply', modelId, result.usageMetadata, fallbackPrompt, result.text);
+      return result.text;
+    }
+
     function createDefaultUsageData() {
       return {
         totals: { calls: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0, estimatedCalls: 0 },
@@ -3398,117 +3760,6 @@
         closeModal('usageModal');
         showToast('使用量ログをリセットしました');
       });
-    }
-
-    // =========================================================================
-    // 6. Gemini API 通信（通常 / JSON / ストリーミング）
-    // =========================================================================
-    function getApiKey() {
-      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-    }
-
-    async function callGeminiAPI(contents, systemInstruction, responseSchema, featureKey, overrideModelId) {
-      const apiKey = getApiKey();
-      const modelId = overrideModelId || getSelectedModelId();
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(apiKey);
-
-      const payload = {
-        contents: contents,
-        generationConfig: {
-          temperature: 0.9
-        }
-      };
-      if (systemInstruction) {
-        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-      }
-      if (responseSchema) {
-        payload.generationConfig.responseMimeType = 'application/json';
-        payload.generationConfig.responseSchema = responseSchema;
-      }
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
-      }
-
-      const json = await res.json();
-      const text = (((json.candidates || [])[0] || {}).content || {}).parts
-        ? json.candidates[0].content.parts.map(p => p.text || '').join('')
-        : '';
-
-      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
-      recordApiUsage(featureKey || 'other', modelId, json.usageMetadata || null, fallbackPrompt, text);
-      return text;
-    }
-
-    async function callGeminiStreamAPI(contents, systemInstruction, onChunk, signal, featureKey, overrideModelId) {
-      const apiKey = getApiKey();
-      const modelId = overrideModelId || getSelectedModelId();
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
-
-      const payload = {
-        contents: contents,
-        generationConfig: {
-          temperature: 0.92
-        }
-      };
-      if (systemInstruction) {
-        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-      }
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: signal
-      });
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      let fullText = '';
-      let lastUsageMetadata = null;
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const dataStr = line.slice(5).trim();
-          if (!dataStr || dataStr === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(dataStr);
-            if (parsed.usageMetadata) lastUsageMetadata = parsed.usageMetadata;
-            const parts = (((parsed.candidates || [])[0] || {}).content || {}).parts || [];
-            const chunkText = parts.map(p => p.text || '').join('');
-            if (chunkText) {
-              fullText += chunkText;
-              if (onChunk) onChunk(fullText);
-            }
-          } catch (e) {
-            // 不完全なJSONチャンクは無視
-          }
-        }
-      }
-
-      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
-      recordApiUsage(featureKey || 'chat_reply', modelId, lastUsageMetadata, fallbackPrompt, fullText);
-      return fullText;
     }
 
     // =========================================================================
@@ -4491,7 +4742,7 @@
           '会話履歴を簡潔に要約するアシスタントです。余計な前置きは書かず要約本文のみ出力してください。',
           null,
           'history_summary',
-          'gemini-3.8-flash'
+          getLowCostModelId()
         );
 
         if (summaryText && summaryText.trim()) {
@@ -4674,7 +4925,7 @@
         };
         const recent = room.messages.slice(-4).map(m => (m.role === 'user' ? state.userProfile.name : 'キャラ') + ': ' + stripHiddenStatTags(m.text).slice(0, 120)).join('\n');
         const prompt = '直近の会話:\n' + recent + '\n\n' + state.userProfile.name + 'の次の返信候補を、雰囲気の違う3パターン（優しい／ツッコミ・イタズラ／行動描写付き）で各35字以内のJSON配列で出力せよ。';
-        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ロールプレイの返信候補アシスタント。JSONのみ出力。', schema, 'reply_suggestions', 'gemini-3.8-flash');
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ロールプレイの返信候補アシスタント。JSONのみ出力。', schema, 'reply_suggestions', getLowCostModelId());
         const parsed = JSON.parse(raw);
         currentSuggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : [];
         if (list) {
@@ -5083,7 +5334,7 @@
           char.prompt,
           null,
           'auto_contact',
-          'gemini-3.8-flash'
+          getLowCostModelId()
         );
 
         const clean = stripHiddenStatTags(msgText);
@@ -5177,6 +5428,7 @@
 
       renderLockedRoomsManager();
       renderModelSelector();
+      renderLowCostModelSelector();
       renderSettingsUsageMiniSummary();
 
       const charList = document.getElementById('charSettingsList');
