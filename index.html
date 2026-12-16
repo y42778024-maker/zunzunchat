@@ -257,6 +257,54 @@
       <div id="notificationsList" class="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-darkborder"></div>
     </section>
 
+    <!-- ==================== タブ3.5: 自律生活シミュレーター（みんなの様子） ==================== -->
+    <section id="tab-life" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+      <!-- ゲーム内時計 & 時間進行コントロールバー（API消費ゼロ） -->
+      <div class="p-3 border-b border-slate-200 dark:border-darkborder bg-slate-50/90 dark:bg-darkcard/80 space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="lifeClockIcon" class="text-base">☀️</span>
+              <span id="lifeClockText" class="font-bold text-xs sm:text-sm">2026年12月16日(水) 12:00</span>
+              <span id="lifeClockBand" class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">昼</span>
+            </div>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">ゲーム内時間（自由に進行可能・自律行動はAPI消費ゼロ）</p>
+          </div>
+          <button id="toggleAutoLifeBtn" onclick="toggleAutoLife()" class="px-2.5 py-1 rounded-xl text-[10px] font-bold shrink-0 transition active:scale-95">自律ON</button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button onclick="advanceGameTime(30, 'manual')" class="px-2.5 py-1 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-semibold shrink-0 transition active:scale-95">+30分</button>
+          <button onclick="advanceGameTime(60, 'manual')" class="px-2.5 py-1 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-semibold shrink-0 transition active:scale-95">+1時間</button>
+          <button onclick="advanceGameTime(180, 'manual')" class="px-2.5 py-1 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-semibold shrink-0 transition active:scale-95">+3時間</button>
+          <button onclick="advanceToNextMorning()" class="px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] font-semibold shrink-0 transition active:scale-95">🌅 次の朝へ</button>
+          <button onclick="syncGameTimeToReal()" class="px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-darkelevated text-[10px] font-medium shrink-0 transition active:scale-95">現在時刻に同期</button>
+        </div>
+      </div>
+
+      <!-- 7人の様子 & 生活ログ -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span>7人の現在の生活状態</span>
+          </h2>
+          <span class="text-[10px] text-slate-400">タップで個別トークへ</span>
+        </div>
+        <div id="lifeCharCards" class="space-y-2"></div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-darkborder space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h2 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="scroll-text" class="w-3.5 h-3.5 text-sky-500"></i>
+              <span>生活ログ（最近の出来事）</span>
+            </h2>
+            <button onclick="clearLifeLogs()" class="text-[10px] text-slate-400 hover:text-rose-500 transition">ログ消去</button>
+          </div>
+          <div id="lifeLogList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== タブ4: 設定・キャラ編集・モデル切替 ==================== -->
     <section id="tab-settings" class="hidden flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 pb-8">
 
@@ -393,14 +441,18 @@
     </section>
 
     <!-- ==================== 下部固定ボトムナビゲーション ==================== -->
-    <nav id="bottomNav" class="h-16 border-t border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 backdrop-blur-md grid grid-cols-4 shrink-0 z-20">
+    <nav id="bottomNav" class="h-16 border-t border-slate-200 dark:border-darkborder bg-white/95 dark:bg-darkbg/95 backdrop-blur-md grid grid-cols-5 shrink-0 z-20">
       <button onclick="switchMainTab('timeline')" id="nav-timeline" class="flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400 transition">
         <i data-lucide="home" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">タイムライン</span>
+        <span class="text-[10px] font-bold">SNS</span>
       </button>
       <button onclick="switchMainTab('chat')" id="nav-chat" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="message-circle" class="w-5 h-5"></i>
         <span class="text-[10px] font-bold">チャット</span>
+      </button>
+      <button onclick="switchMainTab('life')" id="nav-life" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">生活</span>
       </button>
       <button onclick="switchMainTab('notifications')" id="nav-notifications" class="relative flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
         <div class="relative">
@@ -411,7 +463,7 @@
       </button>
       <button onclick="switchMainTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">キャラ設定</span>
+        <span class="text-[10px] font-bold">設定</span>
       </button>
     </nav>
 
@@ -528,6 +580,10 @@
             <input id="newRoomSceneInput" type="text" placeholder="例：イタコがお出かけして、ずんだもんとあんこもんだけがいるリビング" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
           </div>
           <div>
+            <label class="block text-slate-500 dark:text-slate-400 mb-1">グループアイコンのスタイル</label>
+            <div id="newRoomIconPicker" class="flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+          <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-slate-500 dark:text-slate-400">参加メンバーを選択（1〜7人）</label>
               <button onclick="toggleSelectAllRoomMembers()" class="text-[11px] text-emerald-500 font-semibold">全員選択/解除</button>
@@ -593,11 +649,22 @@
         <div class="flex items-center justify-between shrink-0">
           <h3 class="font-bold text-sm flex items-center gap-1.5">
             <i data-lucide="user-plus" class="w-4 h-4 text-sky-500"></i>
-            <span>参加キャラクターを追加・変更</span>
+            <span>ルーム設定・メンバー変更</span>
           </h3>
           <button onclick="closeModal('roomMembersModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
+        </div>
+        <div id="roomIconEditSection" class="space-y-2 pb-2 border-b border-slate-200 dark:border-darkborder shrink-0">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">グループアイコンを変更</span>
+            <label class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-darkelevated hover:border-emerald-500 border border-transparent text-[10px] font-semibold cursor-pointer inline-flex items-center gap-1 transition">
+              <i data-lucide="image" class="w-3 h-3 text-emerald-500"></i>
+              <span>画像を設定</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleRoomIconUpload(event)">
+            </label>
+          </div>
+          <div id="editRoomIconPicker" class="flex items-center gap-1.5 flex-wrap"></div>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed shrink-0">
           会話の途中から新しいキャラクターを合流させたり、一時的に退出させることができます（最低1人選択）。
@@ -742,6 +809,225 @@
     ];
 
     const ALL_DYNAMIC_STAT_KEYS = ['喜び', '怒り', '悲しみ', '不安', '嫉妬', '空腹', '疲労', '眠気', '体調', '精神状態', '好感度', '信頼度', '親密度', '警戒度'];
+
+    // グループアイコンのバリエーションプリセット
+    const GROUP_ICON_PRESETS = [
+      { id: 'collage', label: 'メンバー合成', emoji: '👥', bg: 'from-emerald-400 to-teal-500' },
+      { id: 'house',   label: '東北家', emoji: '🏠', bg: 'from-emerald-400 via-teal-500 to-sky-500' },
+      { id: 'dango',   label: 'ずんだ会', emoji: '🍡', bg: 'from-lime-400 to-emerald-600' },
+      { id: 'bean',    label: '妖精コンビ', emoji: '🫛', bg: 'from-emerald-500 to-rose-600' },
+      { id: 'game',    label: 'ゲーム部', emoji: '🎮', bg: 'from-slate-600 to-indigo-700' },
+      { id: 'school',  label: '放課後', emoji: '🏫', bg: 'from-sky-400 to-blue-600' },
+      { id: 'night',   label: '夜更かし', emoji: '🌙', bg: 'from-indigo-600 to-purple-800' },
+      { id: 'sparkle', label: 'お出かけ', emoji: '✨', bg: 'from-amber-400 to-orange-500' },
+      { id: 'ribbon',  label: '女子会', emoji: '🎀', bg: 'from-pink-400 to-rose-500' }
+    ];
+
+    // 自律生活シミュレーター用：7人の個別プロフィール（公式設定準拠・重複なし）
+    const DEFAULT_LIFE_PROFILES = {
+      zundamon: {
+        home: '東北家・リビング',
+        goal: 'みんなに美味しいずんだ餅を広めること',
+        hobbies: ['ずんだ餅探し', 'あんこもんと勝負', '近所の探検'],
+        actions: {
+          morning:  [
+            { loc: '東北家・リビング', act: '元気よく飛び起きてずんだ餅を探している', next: 'みんなと朝ごはん' },
+            { loc: '東北家・縁側', act: '枝豆耳を揺らしながら外の鳥を眺めている', next: 'リビングに戻る' }
+          ],
+          day: [
+            { loc: '東北家・リビング', act: 'あんこもんに勝負を挑んでわちゃわちゃしている', next: 'おやつの時間' },
+            { loc: '公園', act: '小さな冒険ごっこをして元気に走り回っている', next: '東北家に帰る' },
+            { loc: '東北家・台所', act: 'ずん子のずんだ餅づくりをつまみ食いしながら手伝っている', next: 'おやつを食べる' },
+            { loc: '東北家・きりたんの部屋', act: 'きりたんのゲームを横から見て煽られている', next: 'リビングで拗ねる' }
+          ],
+          evening: [
+            { loc: '東北家・リビング', act: 'お腹を空かせて晩ごはんを待ちわびている', next: 'みんなで晩ごはん' },
+            { loc: '東北家・リビング', act: '今日あったことをみんなに自慢げに話している', next: 'のんびり過ごす' }
+          ],
+          night: [
+            { loc: '東北家・リビング', act: '夜更かししようとしてウトウトしている', next: '布団に入る' },
+            { loc: '東北家・寝室', act: 'ずんだ餅の夢を見ながらすやすや眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      ankomon: {
+        home: '東北家・リビング',
+        goal: 'ずんだもんに勝負で勝ってあんころ餅の良さを認めさせること',
+        hobbies: ['あんころ餅の食べ比べ', '勝負の特訓', 'ずんだもんへの対抗'],
+        actions: {
+          morning: [
+            { loc: '東北家・リビング', act: '腕を組んで「今日は絶対勝つもん」と気合を入れている', next: '朝ごはんを食べる' },
+            { loc: '東北家・縁側', act: '朝の空気を吸って小豆色の耳をピコピコさせている', next: 'リビングに戻る' }
+          ],
+          day: [
+            { loc: '東北家・リビング', act: 'ずんだもんとどっちの餅が最強か議論している', next: '商店街を見に行く' },
+            { loc: '商店街', act: '和菓子屋さんのあんころ餅をじっと眺めている', next: '東北家に帰る' },
+            { loc: '公園', act: '秘密の特訓と称して元気に体を動かしている', next: 'ひと休みする' },
+            { loc: '東北家・リビング', act: '強がりつつもみんなと楽しそうに遊んでいる', next: 'おやつの時間' }
+          ],
+          evening: [
+            { loc: '東北家・台所', act: '夕飯の香りに釣られてそわそわしている', next: '晩ごはんを食べる' },
+            { loc: '東北家・リビング', act: 'きりたんの鋭い一言にムキになって言い返している', next: 'ふてくされて休憩' }
+          ],
+          night: [
+            { loc: '東北家・リビング', act: '暗くなってきて少しビビりながら強がっている', next: '早めに寝る' },
+            { loc: '東北家・寝室', act: '丸まって安心した顔で眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      zunko: {
+        home: '東北家・ずん子の部屋',
+        goal: 'ずんだ餅の新作アレンジレシピを考えること',
+        hobbies: ['ずんだ餅づくり', '弓道部の練習', 'めたん・うさぎとお喋り'],
+        actions: {
+          morning: [
+            { loc: '東北家・台所', act: 'イタコ姉さまと一緒に朝ごはんの準備をしている', next: '学校の支度' },
+            { loc: '学校', act: '弓道部の朝練で背筋を伸ばして矢を射ている', next: '授業を受ける' }
+          ],
+          day: [
+            { loc: '学校', act: '休み時間にめたん・うさぎと楽しそうに話している', next: '放課後の部活' },
+            { loc: '東北家・台所', act: '山盛りのずんだ餅をニコニコしながら仕込んでいる', next: 'みんなにお裾分け' },
+            { loc: '商店街', act: '新鮮な枝豆をたっぷり買い込んでいる', next: '東北家で料理' }
+          ],
+          evening: [
+            { loc: '東北家・リビング', act: 'できたてのずんだ餅をみんなに振る舞っている', next: '晩ごはんの準備' },
+            { loc: '東北家・ずん子の部屋', act: 'きりたんの相手をしつつ優しく頭をなでている', next: 'お風呂に入る' }
+          ],
+          night: [
+            { loc: '東北家・ずん子の部屋', act: '新しいずんだレシピをノートに書き留めている', next: '就寝する' },
+            { loc: '東北家・ずん子の部屋', act: '穏やかな表情で眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      itako: {
+        home: '東北家・リビング',
+        goal: '妹たちとみんなの暮らしを温かく支えつつお得な話を探すこと',
+        hobbies: ['家事全般', 'お得な情報・儲け話チェック', '妹たちのお世話'],
+        actions: {
+          morning: [
+            { loc: '東北家・台所', act: '手際よくみんなのための朝ごはんを作っている', next: '洗濯と掃除' },
+            { loc: '東北家・リビング', act: 'お茶を淹れて新聞のチラシをお得にチェックしている', next: '買い物へ行く' }
+          ],
+          day: [
+            { loc: '商店街', act: '特売の食材を見つけて目を輝かせている', next: '東北家に帰って整理' },
+            { loc: '東北家・リビング', act: '妹たちの可愛い様子を思い出してほっこりしている', next: 'おやつの準備' },
+            { loc: '東北家・縁側', act: '洗濯物を綺麗に畳みながら鼻歌を歌っている', next: '夕飯の献立を考える' }
+          ],
+          evening: [
+            { loc: '東北家・台所', act: '栄養満点の晩ごはんを愛情たっぷりに作っている', next: 'みんなを呼ぶ' },
+            { loc: '東北家・リビング', act: 'お茶を飲みながらみんなの相談に乗っている', next: '家計簿をつける' }
+          ],
+          night: [
+            { loc: '東北家・リビング', act: '家計簿とお得メモを優雅にまとめている', next: '就寝する' },
+            { loc: '東北家・寝室', act: '静かに休んでいる', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      kiritan: {
+        home: '東北家・きりたんの部屋',
+        goal: 'ネトゲの期間限定イベントを完走してずん姉様に甘えること',
+        hobbies: ['ネトゲ周回', '同人誌チェック', 'ずんだもんを煽ること'],
+        actions: {
+          morning: [
+            { loc: '東北家・きりたんの部屋', act: '眠そうなジト目で布団からなかなか出ずにいる', next: 'しぶしぶ朝ごはん' },
+            { loc: '東北家・リビング', act: '無言できりたんぽを食べてエネルギー補給している', next: '自室に引きこもる' }
+          ],
+          day: [
+            { loc: '東北家・きりたんの部屋', act: '薄暗い部屋で黙々とネトゲのレイドを周回している', next: '同人誌を読む' },
+            { loc: '東北家・リビング', act: 'ずんだもんとあんこもんを軽く煽って反応を楽しんでいる', next: 'お茶を淹れさせる' },
+            { loc: '東北家・ずん子の部屋', act: 'ずん姉様の隣にぴったりくっついて甘えている', next: '自室でゲーム再開' }
+          ],
+          evening: [
+            { loc: '東北家・きりたんの部屋', act: '新作ゲームと通販の同人誌情報をチェックしている', next: '晩ごはんを食べる' },
+            { loc: '東北家・リビング', act: 'イタコ姉さまにお小遣いをさりげなくねだっている', next: '自室に戻る' }
+          ],
+          night: [
+            { loc: '東北家・きりたんの部屋', act: '深夜のネトゲイベントに本気で挑んでいる', next: '力尽きて寝る' },
+            { loc: '東北家・きりたんの部屋', act: 'ゲーム機を握ったまま布団で眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      metan: {
+        home: 'めたんのアパート',
+        goal: '割の良いバイトと特売品で優雅な漆黒ライフを守ること',
+        hobbies: ['半額シール探索', 'ポエムノート執筆', 'ずん子たちと遊ぶこと'],
+        actions: {
+          morning: [
+            { loc: 'めたんのアパート', act: '縦ロールを丁寧に整えて身支度をしている', next: '学校へ向かう' },
+            { loc: '学校', act: 'ずん子・うさぎと朝の挨拶を交わしている', next: '授業を受ける' }
+          ],
+          day: [
+            { loc: '学校', act: '中二病っぽいセリフを決めつつ優しく友達の世話を焼いている', next: '放課後の予定' },
+            { loc: '商店街', act: '半額シールが貼られるタイミングを見計らって巡回している', next: 'アパートに戻る' },
+            { loc: '東北家・リビング', act: '遊びに来ていてずんだもんと一緒に賑やかに過ごしている', next: '夕方までに帰る' }
+          ],
+          evening: [
+            { loc: '商店街', act: '割の良い短期バイトをテキパキこなしている', next: '食材を買って帰宅' },
+            { loc: 'めたんのアパート', act: '特売食材で驚くほど美味しい節約料理を作っている', next: '晩餐タイム' }
+          ],
+          night: [
+            { loc: 'めたんのアパート', act: '漆黒のポエムノートを綴りつつ家計を計算している', next: '就寝する' },
+            { loc: 'めたんのアパート', act: '明日の特売を夢見て眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      },
+      usagi: {
+        home: 'うさぎの自宅',
+        goal: 'いなばと一緒に静かで穏やかな一日を過ごすこと',
+        hobbies: ['読書', 'いなばのお手入れ', '静かな散歩'],
+        actions: {
+          morning: [
+            { loc: 'うさぎの自宅', act: 'いなばをぎゅっと抱えてゆっくり朝支度している', next: '学校へ向かう' },
+            { loc: '学校', act: '静かな席で本を読みながらずん子とめたんを待っている', next: '授業を受ける' }
+          ],
+          day: [
+            { loc: '学校', act: 'ずん子・めたんと3人で穏やかに話している', next: '放課後の読書' },
+            { loc: '公園', act: '木陰のベンチでいなばを抱えながら静かに読書している', next: '自宅に戻る' },
+            { loc: '東北家・リビング', act: '遊びに来ていて、賑やかなみんなを常識人目線で静かに見守っている', next: '自宅に帰る' }
+          ],
+          evening: [
+            { loc: 'うさぎの自宅', act: 'いなばの毛並みを丁寧に整えている', next: '晩ごはん' },
+            { loc: 'うさぎの自宅', act: '温かいお茶を飲みながらゆっくり過ごしている', next: '読書する' }
+          ],
+          night: [
+            { loc: 'うさぎの自宅', act: 'トロンとした目で静かに夜を過ごしている', next: '布団に入る' },
+            { loc: 'うさぎの自宅', act: 'いなばを抱いたまま静かに眠っている', next: '朝までぐっすり' }
+          ]
+        }
+      }
+    };
+
+    function createDefaultWorldTime() {
+      const now = new Date();
+      return {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        day: now.getDate(),
+        hour: now.getHours(),
+        minute: Math.floor(now.getMinutes() / 10) * 10,
+        autoLifeEnabled: true,
+        lastRealTs: Date.now()
+      };
+    }
+
+    function createDefaultLifeStates() {
+      const map = {};
+      Object.keys(DEFAULT_LIFE_PROFILES).forEach(id => {
+        const prof = DEFAULT_LIFE_PROFILES[id];
+        const fp = DEFAULT_FIXED_PARAMS[id] || {};
+        map[id] = {
+          location: prof.home,
+          currentAction: prof.actions.day[0].act,
+          nextAction: prof.actions.day[0].next,
+          loneliness: 20,
+          curiosity: typeof fp.好奇心 === 'number' ? fp.好奇心 : 50,
+          goal: prof.goal,
+          hobbies: prof.hobbies.slice(),
+          history: []
+        };
+      });
+      return map;
+    }
 
     function createDefaultDynamicStats(charId) {
       const base = {
@@ -980,6 +1266,9 @@
         unansweredAutoCount: 0,
         lastActiveTs: Date.now()
       },
+      worldTime: createDefaultWorldTime(),
+      lifeStates: createDefaultLifeStates(),
+      lifeLogs: [],
       characters: [],
       rooms: {},
       posts: [],
@@ -997,6 +1286,9 @@
       editingMsgIndex: null,
       statusModalCharId: 'zundamon',
       statusModalRoomId: null,
+      newRoomIconPreset: 'collage',
+      editingRoomIconPreset: 'collage',
+      editingRoomCustomImage: null,
       confirmCallback: null,
       abortController: null,
       streamingMsgIndex: null
@@ -1165,16 +1457,12 @@
           sub: '7人全員が掛け合いする賑やかルーム',
           isGroup: true,
           isCustom: false,
+          iconPreset: 'house',
+          iconImage: null,
           members: allIds,
           charStats: createRoomCharStatsMap(allIds),
           memory: '',
-          messages: [
-            {
-              role: 'model',
-              text: '【ずんだもん】\n（枝豆耳をピコピコ揺らしながら駆け寄ってくる）\n\n「あ、マスター来たのだ！今日はめたんもうさぎも来てるのだ！」\n\n【東北ずん子】\n（ずんだ餅のお盆をニコニコと差し出す）\n\n「ちょうどできたてだよ！みんなで食べよう！」',
-              time: formatTimeNow()
-            }
-          ]
+          messages: []
         }
       };
       chars.forEach(c => {
@@ -1184,16 +1472,12 @@
           sub: c.shortDesc,
           isGroup: false,
           isCustom: false,
+          iconPreset: 'collage',
+          iconImage: null,
           members: [c.id],
           charStats: createRoomCharStatsMap([c.id]),
           memory: '',
-          messages: [
-            {
-              role: 'model',
-              text: '【' + c.name + '】\n' + c.greeting,
-              time: formatTimeNow()
-            }
-          ]
+          messages: []
         };
       });
       return {
@@ -1208,6 +1492,9 @@
           unansweredAutoCount: 0,
           lastActiveTs: Date.now()
         },
+        worldTime: createDefaultWorldTime(),
+        lifeStates: createDefaultLifeStates(),
+        lifeLogs: [],
         characters: chars,
         rooms: rooms,
         posts: JSON.parse(JSON.stringify(INITIAL_POSTS)),
@@ -1221,6 +1508,7 @@
         if (!raw) {
           state = createDefaultState();
           applyTimeBasedStatDrift();
+          simulateLifeStep(0, 'init');
           saveState();
           return;
         }
@@ -1228,6 +1516,13 @@
         const def = createDefaultState();
         state.userProfile = Object.assign({}, def.userProfile, parsed.userProfile || {});
         state.settings = Object.assign({}, def.settings, parsed.settings || {});
+        state.worldTime = Object.assign({}, def.worldTime, parsed.worldTime || {});
+        state.lifeStates = Object.assign({}, def.lifeStates, parsed.lifeStates || {});
+        Object.keys(def.lifeStates).forEach(id => {
+          state.lifeStates[id] = Object.assign({}, def.lifeStates[id], state.lifeStates[id] || {});
+          if (!Array.isArray(state.lifeStates[id].history)) state.lifeStates[id].history = [];
+        });
+        state.lifeLogs = Array.isArray(parsed.lifeLogs) ? parsed.lifeLogs : [];
 
         const savedChars = Array.isArray(parsed.characters) ? parsed.characters : [];
         state.characters = def.characters.map(dc => {
@@ -1252,6 +1547,7 @@
             room.members = room.isGroup ? state.characters.map(c => c.id) : [room.id];
           }
           if (!Array.isArray(room.messages)) room.messages = [];
+          if (!room.iconPreset) room.iconPreset = rId === 'group' ? 'house' : 'collage';
           ensureRoomCharStats(room);
         });
 
@@ -1265,7 +1561,8 @@
     }
 
     function applyTimeBasedStatDrift() {
-      const h = new Date().getHours();
+      const wt = state.worldTime || createDefaultWorldTime();
+      const h = typeof wt.hour === 'number' ? wt.hour : new Date().getHours();
       const applyToStats = (ds) => {
         if (!ds) return;
         if (h >= 23 || h < 5) {
@@ -1282,16 +1579,36 @@
       });
     }
 
-    // 現実の日時・季節・誕生日などのコンテキスト生成（自動キャッシュ節約のため1時間単位＋参加メンバーのみ）
+    // ゲーム内時間のDateオブジェクト生成（現実の日時とは独立して管理）
+    function getWorldDateObj() {
+      const wt = state.worldTime || createDefaultWorldTime();
+      return new Date(wt.year, (wt.month || 1) - 1, wt.day || 1, wt.hour || 0, wt.minute || 0, 0);
+    }
+
+    function formatWorldTimeShort() {
+      const wt = state.worldTime || createDefaultWorldTime();
+      return String(wt.hour).padStart(2, '0') + ':' + String(wt.minute).padStart(2, '0');
+    }
+
+    function getWorldTimeBand(h) {
+      if (h < 5) return { key: 'night', label: '深夜', icon: '🌙' };
+      if (h < 11) return { key: 'morning', label: '朝', icon: '🌅' };
+      if (h < 15) return { key: 'day', label: '昼', icon: '☀️' };
+      if (h < 18) return { key: 'evening', label: '夕方', icon: '🌇' };
+      if (h < 22) return { key: 'evening', label: '夜', icon: '🌆' };
+      return { key: 'night', label: '深夜', icon: '🌙' };
+    }
+
+    // ゲーム内日時・季節・誕生日などのコンテキスト生成（現実日時と混同しない）
     function buildRealtimeWorldContext(memberIds) {
-      const now = new Date();
+      const dObj = getWorldDateObj();
       const days = ['日', '月', '火', '水', '木', '金', '土'];
-      const y = now.getFullYear();
-      const m = now.getMonth() + 1;
-      const d = now.getDate();
-      const dow = days[now.getDay()];
-      const h = now.getHours();
-      const timeBand = (h < 5) ? '深夜' : (h < 11) ? '朝' : (h < 15) ? '昼' : (h < 18) ? '夕方' : '夜';
+      const y = dObj.getFullYear();
+      const m = dObj.getMonth() + 1;
+      const d = dObj.getDate();
+      const dow = days[dObj.getDay()];
+      const h = dObj.getHours();
+      const band = getWorldTimeBand(h);
       const season = (m >= 3 && m <= 5) ? '春' : (m >= 6 && m <= 8) ? '夏' : (m >= 9 && m <= 11) ? '秋' : '冬';
 
       const birthdays = [
@@ -1310,7 +1627,274 @@
         ? '★本日誕生日:' + todayEvents.join('、') + '（必ず祝う・喜ぶ）'
         : (filteredBd.length ? '誕生日:' + filteredBd.map(b => b.text).join('/') : '');
 
-      return '【日時】' + y + '/' + m + '/' + d + '(' + dow + ') ' + timeBand + '(' + h + '時台) ' + season + '。現実の常識・記念日も把握。' + bdLine;
+      return '【ゲーム内日時】' + y + '/' + m + '/' + d + '(' + dow + ') ' + band.label + '(' + h + '時台) ' + season + '。現実の常識・記念日も把握。' + bdLine;
+    }
+
+    // =========================================================================
+    // 3.5 自律生活シミュレーター（100% JavaScript処理・API消費ゼロ）
+    // =========================================================================
+    function addLifeLog(charId, text, location) {
+      if (!Array.isArray(state.lifeLogs)) state.lifeLogs = [];
+      const dObj = getWorldDateObj();
+      const stamp = (dObj.getMonth() + 1) + '/' + dObj.getDate() + ' ' + formatWorldTimeShort();
+      state.lifeLogs.unshift({
+        id: 'll_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        charId: charId,
+        time: stamp,
+        location: location || '',
+        text: text
+      });
+      if (state.lifeLogs.length > 60) state.lifeLogs = state.lifeLogs.slice(0, 60);
+    }
+
+    function simulateLifeStep(deltaMinutes, reason) {
+      const wt = state.worldTime || createDefaultWorldTime();
+      const hours = Math.max(0, deltaMinutes / 60);
+      const band = getWorldTimeBand(wt.hour);
+      const isNight = wt.hour >= 23 || wt.hour < 6;
+      const locGroups = {};
+
+      state.characters.forEach(c => {
+        const prof = DEFAULT_LIFE_PROFILES[c.id];
+        if (!prof) return;
+        if (!state.lifeStates[c.id]) state.lifeStates[c.id] = createDefaultLifeStates()[c.id];
+        const ls = state.lifeStates[c.id];
+        const ds = c.dynamicStats || createDefaultDynamicStats(c.id);
+        const fp = c.fixedParams || DEFAULT_FIXED_PARAMS[c.id] || {};
+
+        // 1. 身体・感情の自然変動（JS計算）
+        if (hours > 0) {
+          ds.空腹 = Math.min(100, Math.round((ds.空腹 || 30) + hours * 9));
+          ds.疲労 = Math.min(100, Math.round((ds.疲労 || 15) + hours * (isNight ? -18 : 6)));
+          ds.眠気 = Math.min(100, Math.max(0, Math.round((ds.眠気 || 15) + hours * (isNight ? -22 : 7))));
+          const lonelyRate = ((fp.甘えん坊度 || 50) >= 75 ? 8 : 4);
+          ls.loneliness = Math.min(100, Math.round((ls.loneliness || 20) + hours * lonelyRate));
+          ds.怒り = Math.max(0, Math.round((ds.怒り || 0) - hours * 8));
+          ds.悲しみ = Math.max(0, Math.round((ds.悲しみ || 0) - hours * 6));
+        }
+
+        // 2. 自律行動選択（生理欲求 → 性格・時間帯の行動プール）
+        let chosenLoc = ls.location || prof.home;
+        let chosenAct = ls.currentAction;
+        let chosenNext = ls.nextAction;
+
+        if (isNight || ds.眠気 >= 80) {
+          chosenLoc = prof.home;
+          chosenAct = prof.actions.night[1] ? prof.actions.night[1].act : 'ぐっすり眠っている';
+          chosenNext = '朝まで休む';
+          ds.眠気 = Math.max(5, ds.眠気 - 35);
+          ds.疲労 = Math.max(5, ds.疲労 - 30);
+          ds.体調 = Math.min(100, (ds.体調 || 85) + 5);
+        } else if (ds.空腹 >= 72) {
+          chosenLoc = (c.id === 'metan' || c.id === 'usagi') ? prof.home : '東北家・台所';
+          const food = c.id === 'zundamon' || c.id === 'zunko' ? 'ずんだ餅' : (c.id === 'ankomon' ? 'あんころ餅' : (c.id === 'kiritan' ? 'きりたんぽ' : 'ごはん'));
+          chosenAct = 'お腹が空いて自分から' + food + 'を食べている';
+          chosenNext = '食後にひと休み';
+          ds.空腹 = Math.max(10, ds.空腹 - 55);
+          ds.喜び = Math.min(100, (ds.喜び || 55) + 10);
+        } else if (ds.疲労 >= 75) {
+          chosenLoc = prof.home;
+          chosenAct = '少し疲れたのでゆっくり休憩している';
+          chosenNext = '元気が戻ったら動く';
+          ds.疲労 = Math.max(10, ds.疲労 - 35);
+        } else {
+          const pool = prof.actions[band.key] || prof.actions.day;
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick) {
+            chosenLoc = pick.loc;
+            chosenAct = pick.act;
+            chosenNext = pick.next;
+          }
+        }
+
+        const prevAct = ls.currentAction;
+        ls.location = chosenLoc;
+        ls.currentAction = chosenAct;
+        ls.nextAction = chosenNext;
+
+        if (reason !== 'init' && chosenAct !== prevAct) {
+          ls.history.unshift({ time: formatWorldTimeShort(), location: chosenLoc, action: chosenAct });
+          if (ls.history.length > 20) ls.history = ls.history.slice(0, 20);
+          if (Math.random() < 0.45) {
+            addLifeLog(c.id, c.name + 'は' + chosenLoc + 'で「' + chosenAct + '」', chosenLoc);
+          }
+        }
+
+        if (!locGroups[chosenLoc]) locGroups[chosenLoc] = [];
+        locGroups[chosenLoc].push(c);
+      });
+
+      // 3. 同じ場所に居合わせたキャラ同士の小さな交流（JS処理・APIゼロ）
+      if (reason !== 'init' && !isNight) {
+        Object.keys(locGroups).forEach(loc => {
+          const list = locGroups[loc];
+          if (list.length >= 2 && Math.random() < 0.55) {
+            const a = list[0];
+            const b = list[1];
+            const lsA = state.lifeStates[a.id];
+            const lsB = state.lifeStates[b.id];
+            if (lsA) lsA.loneliness = Math.max(0, lsA.loneliness - 18);
+            if (lsB) lsB.loneliness = Math.max(0, lsB.loneliness - 18);
+            addLifeLog(a.id, loc + 'で' + a.name + 'と' + b.name + 'が一緒に楽しく過ごした', loc);
+          }
+        });
+      }
+    }
+
+    function advanceGameTime(minutes, reason) {
+      if (!state.worldTime) state.worldTime = createDefaultWorldTime();
+      const dObj = getWorldDateObj();
+      dObj.setMinutes(dObj.getMinutes() + minutes);
+      state.worldTime.year = dObj.getFullYear();
+      state.worldTime.month = dObj.getMonth() + 1;
+      state.worldTime.day = dObj.getDate();
+      state.worldTime.hour = dObj.getHours();
+      state.worldTime.minute = dObj.getMinutes();
+      state.worldTime.lastRealTs = Date.now();
+
+      // 大きな時間スキップ時も最大3ステップで効率的に状態更新（API呼び出しゼロ）
+      const steps = Math.min(3, Math.max(1, Math.ceil(minutes / 90)));
+      const stepMin = minutes / steps;
+      for (let i = 0; i < steps; i++) {
+        simulateLifeStep(stepMin, reason || 'manual');
+      }
+      saveState();
+      if (uiState.activeTab === 'life') renderLifeTab();
+      if (reason === 'manual') {
+        showToast('ゲーム内時間を ' + (minutes >= 60 ? (minutes / 60) + '時間' : minutes + '分') + ' 進めました');
+      }
+    }
+
+    function advanceToNextMorning() {
+      const dObj = getWorldDateObj();
+      const next = new Date(dObj.getTime());
+      if (next.getHours() >= 7) next.setDate(next.getDate() + 1);
+      next.setHours(8, 0, 0, 0);
+      const diffMin = Math.max(30, Math.round((next.getTime() - dObj.getTime()) / 60000));
+      advanceGameTime(diffMin, 'manual');
+    }
+
+    function syncGameTimeToReal() {
+      const now = new Date();
+      if (!state.worldTime) state.worldTime = createDefaultWorldTime();
+      state.worldTime.year = now.getFullYear();
+      state.worldTime.month = now.getMonth() + 1;
+      state.worldTime.day = now.getDate();
+      state.worldTime.hour = now.getHours();
+      state.worldTime.minute = now.getMinutes();
+      state.worldTime.lastRealTs = Date.now();
+      simulateLifeStep(15, 'sync');
+      saveState();
+      renderLifeTab();
+      showToast('ゲーム内時計を現在時刻に合わせました');
+    }
+
+    function toggleAutoLife() {
+      if (!state.worldTime) state.worldTime = createDefaultWorldTime();
+      state.worldTime.autoLifeEnabled = !state.worldTime.autoLifeEnabled;
+      saveState();
+      renderLifeTab();
+      showToast('自律生活シミュレーションを ' + (state.worldTime.autoLifeEnabled ? 'ON' : 'OFF') + ' にしました');
+    }
+
+    function clearLifeLogs() {
+      state.lifeLogs = [];
+      saveState();
+      renderLifeTab();
+      showToast('生活ログを消去しました');
+    }
+
+    // ブラウザを閉じていた間の現実経過時間を、ゲーム内時間とは混同せず穏やかに生活ログへ反映
+    function processOfflineLifeCatchup() {
+      if (!state.worldTime || !state.worldTime.autoLifeEnabled) return;
+      const last = state.worldTime.lastRealTs || Date.now();
+      const diffMin = Math.floor((Date.now() - last) / 60000);
+      state.worldTime.lastRealTs = Date.now();
+      if (diffMin >= 15) {
+        // 現実の放置時間はそのままゲーム内時計を勝手に飛ばさず、行動のみ1〜2ステップ更新
+        simulateLifeStep(Math.min(120, diffMin), 'offline');
+        saveState();
+      }
+    }
+
+    function renderLifeTab() {
+      const wt = state.worldTime || createDefaultWorldTime();
+      const dObj = getWorldDateObj();
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      const band = getWorldTimeBand(wt.hour);
+
+      const iconEl = document.getElementById('lifeClockIcon');
+      const textEl = document.getElementById('lifeClockText');
+      const bandEl = document.getElementById('lifeClockBand');
+      const toggleBtn = document.getElementById('toggleAutoLifeBtn');
+
+      if (iconEl) iconEl.textContent = band.icon;
+      if (textEl) {
+        textEl.textContent =
+          dObj.getFullYear() + '年' + (dObj.getMonth() + 1) + '月' + dObj.getDate() + '日(' + days[dObj.getDay()] + ') ' +
+          formatWorldTimeShort();
+      }
+      if (bandEl) bandEl.textContent = band.label;
+      if (toggleBtn) {
+        const on = !!wt.autoLifeEnabled;
+        toggleBtn.textContent = on ? '自律ON' : '自律OFF';
+        toggleBtn.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold shrink-0 transition active:scale-95 ' +
+          (on ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-500');
+      }
+
+      const cardsEl = document.getElementById('lifeCharCards');
+      if (cardsEl) {
+        cardsEl.innerHTML = state.characters.map(c => {
+          const ls = (state.lifeStates && state.lifeStates[c.id]) || createDefaultLifeStates()[c.id];
+          const ds = c.dynamicStats || createDefaultDynamicStats(c.id);
+          return (
+            '<div onclick="openChatFromLife(\'' + c.id + '\')" class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/60 cursor-pointer transition active:scale-[0.99] space-y-2">' +
+              '<div class="flex items-start gap-2.5">' +
+                buildCharAvatarHtml(c, 'w-10 h-10', 'text-lg') +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(c.name) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-700 dark:text-sky-300 text-[10px] font-semibold shrink-0">📍 ' + escapeHtml(ls.location) + '</span>' +
+                  '</div>' +
+                  '<p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5 leading-snug">' + escapeHtml(ls.currentAction) + '</p>' +
+                  '<div class="text-[10px] text-slate-400 mt-0.5">次の予定: ' + escapeHtml(ls.nextAction || '未定') + ' ／ 目標: ' + escapeHtml(ls.goal || '') + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid grid-cols-4 gap-1.5 text-[10px] pt-1 border-t border-slate-200/60 dark:border-darkborder/60">' +
+                '<div><span class="text-slate-400">機嫌</span> <span class="font-bold text-amber-500">' + (ds.喜び || 50) + '</span></div>' +
+                '<div><span class="text-slate-400">空腹</span> <span class="font-bold text-orange-500">' + (ds.空腹 || 30) + '</span></div>' +
+                '<div><span class="text-slate-400">眠気</span> <span class="font-bold text-indigo-400">' + (ds.眠気 || 15) + '</span></div>' +
+                '<div><span class="text-slate-400">寂しさ</span> <span class="font-bold text-rose-400">' + (ls.loneliness || 20) + '</span></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      const logEl = document.getElementById('lifeLogList');
+      if (logEl) {
+        if (!state.lifeLogs || !state.lifeLogs.length) {
+          logEl.innerHTML = '<div class="p-4 text-center text-[11px] text-slate-400 bg-slate-50 dark:bg-darkcard rounded-xl border border-slate-200 dark:border-darkborder">まだ生活ログがありません。上の「+30分」「+1時間」で時間を進めるとみんなの行動が記録されます。</div>';
+        } else {
+          logEl.innerHTML = state.lifeLogs.slice(0, 25).map(log => {
+            const c = getChar(log.charId);
+            return (
+              '<div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-darkcard border border-slate-200/80 dark:border-darkborder flex items-start gap-2 text-[11px]">' +
+                '<span class="text-slate-400 font-mono text-[10px] shrink-0 mt-0.5">' + escapeHtml(log.time) + '</span>' +
+                '<span class="shrink-0">' + (c ? c.emoji : '🌿') + '</span>' +
+                '<span class="text-slate-700 dark:text-slate-200 leading-snug">' + escapeHtml(log.text) + '</span>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function openChatFromLife(charId) {
+      if (!state.rooms[charId]) return;
+      switchMainTab('chat');
+      openChatRoom(charId);
     }
 
     // 現在の対人パラメータから「今当てはまる態度だけ」を1行に要約（大幅トークン節約）
@@ -1572,6 +2156,72 @@
 
     function buildGroupAvatarHtml(sizeCls, textCls) {
       return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">🏠</div>';
+    }
+
+    // ルーム専用のアイコン描画（個別キャラ／カスタム画像／メンバー自動コラージュ／絵文字プリセット）
+    function buildRoomAvatarHtml(room, sizeCls, textCls) {
+      if (!room) return buildGroupAvatarHtml(sizeCls, textCls);
+      const members = getRoomMemberChars(room);
+      if (members.length === 1 && !room.iconImage && (!room.iconPreset || room.iconPreset === 'collage')) {
+        return buildCharAvatarHtml(members[0], sizeCls, textCls);
+      }
+      if (room.iconImage) {
+        return '<img src="' + escapeHtml(room.iconImage) + '" alt="' + escapeHtml(room.name) + '" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
+      }
+      const presetId = room.iconPreset || 'collage';
+      if (presetId === 'collage' && members.length >= 2) {
+        const picks = members.slice(0, 4);
+        const gridCols = picks.length === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2';
+        const cells = picks.map(c => {
+          if (c.avatarImage) {
+            return '<img src="' + escapeHtml(c.avatarImage) + '" class="w-full h-full object-cover">';
+          }
+          return '<div class="w-full h-full bg-gradient-to-br ' + (c.avatarBg || 'from-emerald-400 to-teal-500') + ' flex items-center justify-center text-[10px]">' + escapeHtml(c.emoji || '🌿') + '</div>';
+        }).join('');
+        return '<div class="' + sizeCls + ' rounded-full overflow-hidden grid ' + gridCols + ' gap-[1px] bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder shrink-0 shadow-sm">' + cells + '</div>';
+      }
+      const preset = GROUP_ICON_PRESETS.find(p => p.id === presetId) || GROUP_ICON_PRESETS[1];
+      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br ' + preset.bg + ' flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">' + escapeHtml(preset.emoji) + '</div>';
+    }
+
+    function renderIconPresetPicker(containerId, selectedId, onSelectFnName) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = GROUP_ICON_PRESETS.map(p => {
+        const active = p.id === selectedId;
+        return (
+          '<button type="button" onclick="' + onSelectFnName + '(\'' + p.id + '\')" class="px-2 py-1 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition active:scale-95 ' +
+          (active ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300' : 'bg-slate-50 dark:bg-darkbg border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300') + '">' +
+            '<span>' + p.emoji + '</span>' +
+            '<span>' + escapeHtml(p.label) + '</span>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function selectNewRoomIconPreset(presetId) {
+      uiState.newRoomIconPreset = presetId;
+      renderIconPresetPicker('newRoomIconPicker', presetId, 'selectNewRoomIconPreset');
+    }
+
+    function selectEditRoomIconPreset(presetId) {
+      uiState.editingRoomIconPreset = presetId;
+      uiState.editingRoomCustomImage = null;
+      renderIconPresetPicker('editRoomIconPicker', presetId, 'selectEditRoomIconPreset');
+    }
+
+    async function handleRoomIconUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        uiState.editingRoomCustomImage = await resizeImageToDataUrl(file, 160, 0.82);
+        uiState.editingRoomIconPreset = 'custom';
+        renderIconPresetPicker('editRoomIconPicker', '', 'selectEditRoomIconPreset');
+        showToast('カスタムアイコンを読み込みました（「変更を反映」で保存）');
+      } catch (e) {
+        showToast('画像の読み込みに失敗しました');
+      }
+      event.target.value = '';
     }
 
     function resizeImageToDataUrl(file, maxSize, quality) {
@@ -1897,7 +2547,7 @@
     function switchMainTab(tabName) {
       markUserActivity();
       uiState.activeTab = tabName;
-      ['timeline', 'chat', 'notifications', 'settings'].forEach(t => {
+      ['timeline', 'chat', 'life', 'notifications', 'settings'].forEach(t => {
         const sec = document.getElementById('tab-' + t);
         const nav = document.getElementById('nav-' + t);
         if (sec) sec.classList.toggle('hidden', t !== tabName);
@@ -1931,6 +2581,10 @@
         } else {
           renderChatList();
         }
+      } else if (tabName === 'life') {
+        if (titleEl) titleEl.textContent = 'みんなの生活';
+        if (subEl) subEl.textContent = '自律行動シミュレーター（API消費ゼロ）';
+        renderLifeTab();
       } else if (tabName === 'notifications') {
         if (titleEl) titleEl.textContent = '通知';
         if (subEl) subEl.textContent = 'SNSの返信・キャラからの連絡';
@@ -2315,11 +2969,9 @@
 
       container.innerHTML = rooms.map(room => {
         ensureRoomCharStats(room);
-        const members = getRoomMemberChars(room);
-        const singleChar = members.length === 1 ? members[0] : null;
-        const avatarHtml = singleChar ? buildCharAvatarHtml(singleChar, 'w-11 h-11', 'text-lg') : buildGroupAvatarHtml('w-11 h-11', 'text-lg');
+        const avatarHtml = buildRoomAvatarHtml(room, 'w-11 h-11', 'text-lg');
         const lastMsg = room.messages && room.messages.length ? room.messages[room.messages.length - 1] : null;
-        const previewText = lastMsg ? stripHiddenStatTags(lastMsg.text).replace(/\s+/g, ' ').slice(0, 42) : 'メッセージがありません';
+        const previewText = lastMsg ? stripHiddenStatTags(lastMsg.text).replace(/\s+/g, ' ').slice(0, 42) : 'まだメッセージがありません';
         const locked = isRoomAbuseLocked(room);
 
         return (
@@ -2381,6 +3033,8 @@
       const picker = document.getElementById('newRoomMemberPicker');
       if (nameInp) nameInp.value = '';
       if (sceneInp) sceneInp.value = '';
+      uiState.newRoomIconPreset = 'collage';
+      renderIconPresetPicker('newRoomIconPicker', uiState.newRoomIconPreset, 'selectNewRoomIconPreset');
       if (picker) {
         picker.innerHTML = state.characters.map(c =>
           '<label class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder cursor-pointer hover:border-emerald-500/60 transition">' +
@@ -2414,10 +3068,9 @@
       const roomName = rawName || (memberNames.length <= 3 ? memberNames.join('・') : memberNames.slice(0, 2).join('・') + ' ほか' + (memberNames.length - 2) + '人');
       const roomId = 'custom_' + Date.now();
 
-      const firstChar = getChar(selectedIds[0]);
-      const initText = rawScene
-        ? '【ト書き】\n（' + rawScene + '）'
-        : (firstChar ? '【' + firstChar.name + '】\n' + firstChar.greeting : '【ト書き】\n（新しいトークが始まった）');
+      const initMessages = rawScene
+        ? [{ role: 'model', text: '【ト書き】\n（' + rawScene + '）', time: formatTimeNow() }]
+        : [];
 
       state.rooms[roomId] = {
         id: roomId,
@@ -2425,10 +3078,12 @@
         sub: memberNames.join(' / '),
         isGroup: selectedIds.length > 1,
         isCustom: true,
+        iconPreset: uiState.newRoomIconPreset || 'collage',
+        iconImage: null,
         members: selectedIds,
         charStats: createRoomCharStatsMap(selectedIds),
         memory: rawScene ? '場面設定: ' + rawScene : '',
-        messages: [{ role: 'model', text: initText, time: formatTimeNow() }]
+        messages: initMessages
       };
       ensureRoomCharStats(state.rooms[roomId]);
       saveState();
@@ -2572,7 +3227,7 @@
         const nameEl = document.getElementById('roomHeaderName');
         const subEl = document.getElementById('roomHeaderSub');
         const memDot = document.getElementById('memoryBadgeDot');
-        if (avatarEl) avatarEl.innerHTML = singleChar ? buildCharAvatarHtml(singleChar, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
+        if (avatarEl) avatarEl.innerHTML = buildRoomAvatarHtml(room, 'w-9 h-9', 'text-base');
         if (nameEl) nameEl.textContent = room.name;
         if (subEl) subEl.textContent = members.map(c => c.name).join('・');
         if (memDot) memDot.classList.toggle('hidden', !(room.memory && room.memory.trim()));
@@ -2584,6 +3239,17 @@
       if (!container) return;
       const prevScrollTop = container.scrollTop;
       const defaultBubbleClass = UNIFIED_CHAR_BUBBLE_CLASS;
+
+      if (!room.messages || !room.messages.length) {
+        container.innerHTML =
+          '<div class="h-full flex flex-col items-center justify-center text-center px-6 py-12 space-y-2 text-slate-400">' +
+            buildRoomAvatarHtml(room, 'w-14 h-14', 'text-2xl') +
+            '<div class="text-xs font-bold text-slate-600 dark:text-slate-300">' + escapeHtml(room.name) + '</div>' +
+            '<p class="text-[11px] leading-relaxed">自由にメッセージや（ ）行動を送って始めよう。<br>「▶ 続き」や「🎲 ハプニング」から開始することもできます。</p>' +
+          '</div>';
+        if (!isStreamingUpdate) lucide.createIcons();
+        return;
+      }
 
       const html = (room.messages || []).map((msg, idx) => {
         const isLastMsg = idx === room.messages.length - 1;
@@ -2700,6 +3366,10 @@
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
       const currentIds = getRoomMemberChars(room).map(c => c.id);
+      uiState.editingRoomIconPreset = room.iconPreset || 'collage';
+      uiState.editingRoomCustomImage = room.iconImage || null;
+      renderIconPresetPicker('editRoomIconPicker', uiState.editingRoomCustomImage ? '' : uiState.editingRoomIconPreset, 'selectEditRoomIconPreset');
+
       const picker = document.getElementById('roomMembersPicker');
       if (!picker) return;
       picker.innerHTML = state.characters.map(c => {
@@ -2716,6 +3386,48 @@
         );
       }).join('');
       openModal('roomMembersModal');
+    }
+
+    function saveRoomMembers() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const selectedIds = Array.from(document.querySelectorAll('.room-edit-member-cb:checked')).map(cb => cb.value);
+      if (!selectedIds.length) {
+        showToast('最低1人はキャラクターを選択してください');
+        return;
+      }
+      const prevIds = getRoomMemberChars(room).map(c => c.id);
+      const addedIds = selectedIds.filter(id => !prevIds.includes(id));
+      const removedIds = prevIds.filter(id => !selectedIds.includes(id));
+
+      room.iconPreset = uiState.editingRoomIconPreset || 'collage';
+      room.iconImage = uiState.editingRoomCustomImage || null;
+      room.members = selectedIds;
+      room.isGroup = selectedIds.length > 1;
+      ensureRoomCharStats(room);
+
+      const announceCb = document.getElementById('announceMemberChangeCb');
+      if ((addedIds.length || removedIds.length) && announceCb && announceCb.checked) {
+        const notes = [];
+        if (addedIds.length) {
+          const addedNames = addedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
+          notes.push(addedNames + 'がこの場に新しく合流した。');
+        }
+        if (removedIds.length) {
+          const removedNames = removedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
+          notes.push(removedNames + 'はいったんその場を離れた。');
+        }
+        room.messages.push({
+          role: 'model',
+          text: '【ト書き】\n（' + notes.join(' ') + '）',
+          time: formatTimeNow()
+        });
+      }
+
+      saveState();
+      closeModal('roomMembersModal');
+      renderActiveRoom(false);
+      showToast('ルーム設定を更新しました（参加 ' + selectedIds.length + '人）');
     }
 
     function saveRoomMembers() {
@@ -2774,13 +3486,12 @@
 
       // 前半：変わらない固定ルール＆キャラ設定（自動キャッシュが効くように先頭に配置）
       const staticMemberPrompts = members.map(c => '### ' + c.name + '(' + c.id + ')\n' + c.prompt).join('\n\n');
-      const livingRule = buildLivingRuleForMembers(memberIds);
-      const turnPacingLine = isMulti
-        ? '参加:' + memberListNames + '（他キャラ登場禁止）。場面にいるメンバーで1〜15ブロック掛け合う。'
-        : '1対1会話(' + (members[0] ? members[0].name : '') + ')。1〜6ブロックで返答。';
-
-      // 後半：毎回変わる情報（形態・状態パラメータ・手動記憶メモ・自動要約・時間帯・虐待判定）
+      // 後半：毎回変わる情報（形態・状態パラメータ・生活状況・手動記憶メモ・自動要約・時間帯・虐待判定）
       const fairyFormBlock = buildFairyFormRuleForRoom(room, memberIds);
+      const lifeLines = members.map(c => {
+        const ls = state.lifeStates && state.lifeStates[c.id];
+        return ls ? ('・' + c.name + ': ' + ls.location + 'で「' + ls.currentAction + '」') : '';
+      }).filter(Boolean).join('\n');
       const dynamicStates = members.map(c => '・' + c.name + ': ' + buildCharParamsPromptBlock(c, room)).join('\n');
       const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ(最優先)】' + room.memory.trim() : '';
       const summaryBlock = room.historySummary && room.historySummary.trim() ? '\n【これまでのあらすじ(要約)】' + room.historySummary.trim() : '';
@@ -2796,6 +3507,7 @@
         staticMemberPrompts + '\n\n' +
         '--- 以下は現在の状況 ---\n' +
         buildRealtimeWorldContext(memberIds) + '\n' +
+        (lifeLines ? '【直前までの生活】\n' + lifeLines + '\n' : '') +
         (fairyFormBlock ? fairyFormBlock + '\n' : '') +
         '【現在のパラメータ】\n' + dynamicStates +
         memoryBlock +
@@ -3103,14 +3815,7 @@
       if (!room) return;
       showConfirmModal('このトークをリセット', '「' + room.name + '」の会話履歴と要約を初期状態に戻しますか？', () => {
         const members = getRoomMemberChars(room);
-        const first = members[0];
-        room.messages = [
-          {
-            role: 'model',
-            text: first ? '【' + first.name + '】\n' + first.greeting : '【ト書き】\n（トークをリセットしました）',
-            time: formatTimeNow()
-          }
-        ];
+        room.messages = [];
         room.historySummary = '';
         room.summarizedCount = 0;
         room.charStats = createRoomCharStatsMap(members.map(c => c.id));
@@ -3768,6 +4473,7 @@
     window.addEventListener('DOMContentLoaded', function () {
       initTheme();
       loadState();
+      processOfflineLifeCatchup();
       updateModelBadges();
       updateNotificationBadge();
       switchMainTab('timeline');
