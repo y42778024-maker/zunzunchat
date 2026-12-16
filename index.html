@@ -34,6 +34,11 @@
       overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
     }
+    html.dark {
+      color-scheme: dark;
+      background-color: #0b0d14;
+      color: #f1f5f9;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .action-prose {
@@ -288,7 +293,7 @@
             <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-500"></i>
             <span>7人の現在の生活状態</span>
           </h2>
-          <span class="text-[10px] text-slate-400">タップで個別トークへ</span>
+          <span class="text-[10px] text-slate-400">✏️ で設定修正 ／ タップでトークへ</span>
         </div>
         <div id="lifeCharCards" class="space-y-2"></div>
 
@@ -701,6 +706,84 @@
       </div>
     </div>
 
+    <!-- 10. 生活設定の修正モーダル（拠点・現在地・行動・目標・趣味・行動パターン編集） -->
+    <div id="lifeProfileEditModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 id="lifeEditModalTitle" class="font-bold text-sm flex items-center gap-1.5">
+            <span>✏️ 生活設定を修正</span>
+          </h3>
+          <button onclick="closeModal('lifeProfileEditModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 text-xs">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            設定のズレがあればここで自由に修正できます。変更した拠点や行動パターンは、今後の自律生活シミュレーションにも反映されます。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">🏠 拠点（自宅・いつもの居場所）</label>
+              <input id="lifeEditHome" type="text" placeholder="例：河川敷・めたんのテント" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">📍 現在地</label>
+              <input id="lifeEditLocation" type="text" placeholder="例：河川敷・めたんのテント" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">🏃 現在の行動</label>
+            <input id="lifeEditCurrentAction" type="text" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">⏭️ 次の予定</label>
+            <input id="lifeEditNextAction" type="text" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">🎯 現在の目標</label>
+            <input id="lifeEditGoal" type="text" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">✨ 趣味（「、」区切り）</label>
+            <input id="lifeEditHobbies" type="text" placeholder="例：半額シール探索、ポエムノート執筆" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <details class="rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder p-2.5 space-y-2">
+            <summary class="cursor-pointer font-bold text-[11px] text-slate-700 dark:text-slate-200 select-none">
+              ⚙️ 時間帯別の自律行動パターンを細かく修正（任意）
+            </summary>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug pt-1">
+              1行につき「<span class="font-mono">場所｜行動｜次の予定</span>」の形式で自由に書き換え・追加できます。
+            </p>
+            <div class="space-y-2 pt-1">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">🌅 朝（5〜10時台）</label>
+                <textarea id="lifeEditActMorning" rows="2" class="w-full bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-lg p-2 text-[11px] leading-snug focus:outline-none focus:border-emerald-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">☀️ 昼（11〜14時台）</label>
+                <textarea id="lifeEditActDay" rows="3" class="w-full bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-lg p-2 text-[11px] leading-snug focus:outline-none focus:border-emerald-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">🌇 夕方・夜（15〜21時台）</label>
+                <textarea id="lifeEditActEvening" rows="2" class="w-full bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-lg p-2 text-[11px] leading-snug focus:outline-none focus:border-emerald-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">🌙 深夜（22〜4時台）</label>
+                <textarea id="lifeEditActNight" rows="2" class="w-full bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-lg p-2 text-[11px] leading-snug focus:outline-none focus:border-emerald-500"></textarea>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-slate-200 dark:border-darkborder">
+          <button onclick="resetLifeProfileEdit()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-semibold transition">初期値に戻す</button>
+          <div class="flex gap-2">
+            <button onclick="closeModal('lifeProfileEditModal')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+            <button onclick="saveLifeProfileEdit()" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold">保存する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- トースト通知 -->
     <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
       <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
@@ -948,26 +1031,26 @@
         }
       },
       metan: {
-        home: 'めたんのアパート',
+        home: '河川敷・めたんのテント',
         goal: '割の良いバイトと特売品で優雅な漆黒ライフを守ること',
         hobbies: ['半額シール探索', 'ポエムノート執筆', 'ずん子たちと遊ぶこと'],
         actions: {
           morning: [
-            { loc: 'めたんのアパート', act: '縦ロールを丁寧に整えて身支度をしている', next: '学校へ向かう' },
+            { loc: '河川敷・めたんのテント', act: 'テントの前で縦ロールを丁寧に整えて身支度をしている', next: '学校へ向かう' },
             { loc: '学校', act: 'ずん子・うさぎと朝の挨拶を交わしている', next: '授業を受ける' }
           ],
           day: [
             { loc: '学校', act: '中二病っぽいセリフを決めつつ優しく友達の世話を焼いている', next: '放課後の予定' },
-            { loc: '商店街', act: '半額シールが貼られるタイミングを見計らって巡回している', next: 'アパートに戻る' },
+            { loc: '商店街', act: '半額シールが貼られるタイミングを見計らって巡回している', next: 'テントに戻る' },
             { loc: '東北家・リビング', act: '遊びに来ていてずんだもんと一緒に賑やかに過ごしている', next: '夕方までに帰る' }
           ],
           evening: [
             { loc: '商店街', act: '割の良い短期バイトをテキパキこなしている', next: '食材を買って帰宅' },
-            { loc: 'めたんのアパート', act: '特売食材で驚くほど美味しい節約料理を作っている', next: '晩餐タイム' }
+            { loc: '河川敷・めたんのテント', act: '特売食材で驚くほど美味しい節約料理を作っている', next: '晩餐タイム' }
           ],
           night: [
-            { loc: 'めたんのアパート', act: '漆黒のポエムノートを綴りつつ家計を計算している', next: '就寝する' },
-            { loc: 'めたんのアパート', act: '明日の特売を夢見て眠っている', next: '朝までぐっすり' }
+            { loc: '河川敷・めたんのテント', act: 'ランタンの灯りで漆黒のポエムノートを綴りつつ家計を計算している', next: '就寝する' },
+            { loc: '河川敷・めたんのテント', act: '寝袋にくるまって明日の特売を夢見て眠っている', next: '朝までぐっすり' }
           ]
         }
       },
@@ -1016,6 +1099,7 @@
         const prof = DEFAULT_LIFE_PROFILES[id];
         const fp = DEFAULT_FIXED_PARAMS[id] || {};
         map[id] = {
+          home: prof.home,
           location: prof.home,
           currentAction: prof.actions.day[0].act,
           nextAction: prof.actions.day[0].next,
@@ -1023,6 +1107,7 @@
           curiosity: typeof fp.好奇心 === 'number' ? fp.好奇心 : 50,
           goal: prof.goal,
           hobbies: prof.hobbies.slice(),
+          customActions: null,
           history: []
         };
       });
@@ -1284,6 +1369,7 @@
       isGeneratingAutoContact: false,
       editingCharId: null,
       editingMsgIndex: null,
+      editingLifeCharId: null,
       statusModalCharId: 'zundamon',
       statusModalRoomId: null,
       newRoomIconPreset: 'collage',
@@ -1520,8 +1606,16 @@
         state.lifeStates = Object.assign({}, def.lifeStates, parsed.lifeStates || {});
         Object.keys(def.lifeStates).forEach(id => {
           state.lifeStates[id] = Object.assign({}, def.lifeStates[id], state.lifeStates[id] || {});
+          if (!state.lifeStates[id].home) state.lifeStates[id].home = def.lifeStates[id].home;
           if (!Array.isArray(state.lifeStates[id].history)) state.lifeStates[id].history = [];
         });
+        // 既存セーブデータに残っていた「めたんのアパート」表記を公式設定のテント暮らしへ自動移行
+        if (state.lifeStates.metan) {
+          const mls = state.lifeStates.metan;
+          if (mls.home === 'めたんのアパート') mls.home = '河川敷・めたんのテント';
+          if (mls.location === 'めたんのアパート') mls.location = '河川敷・めたんのテント';
+          if (mls.nextAction === 'アパートに戻る') mls.nextAction = 'テントに戻る';
+        }
         state.lifeLogs = Array.isArray(parsed.lifeLogs) ? parsed.lifeLogs : [];
 
         const savedChars = Array.isArray(parsed.characters) ? parsed.characters : [];
@@ -1674,34 +1768,40 @@
         }
 
         // 2. 自律行動選択（生理欲求 → 性格・時間帯の行動プール）
-        let chosenLoc = ls.location || prof.home;
+        const homeLoc = (ls.home && ls.home.trim()) || prof.home;
+        const actionTable = (ls.customActions && typeof ls.customActions === 'object') ? ls.customActions : prof.actions;
+        let chosenLoc = ls.location || homeLoc;
         let chosenAct = ls.currentAction;
         let chosenNext = ls.nextAction;
 
         if (isNight || ds.眠気 >= 80) {
-          chosenLoc = prof.home;
-          chosenAct = prof.actions.night[1] ? prof.actions.night[1].act : 'ぐっすり眠っている';
+          chosenLoc = homeLoc;
+          const nightPool = (actionTable.night && actionTable.night.length) ? actionTable.night : prof.actions.night;
+          chosenAct = nightPool[1] ? nightPool[1].act : (nightPool[0] ? nightPool[0].act : 'ぐっすり眠っている');
           chosenNext = '朝まで休む';
           ds.眠気 = Math.max(5, ds.眠気 - 35);
           ds.疲労 = Math.max(5, ds.疲労 - 30);
           ds.体調 = Math.min(100, (ds.体調 || 85) + 5);
         } else if (ds.空腹 >= 72) {
-          chosenLoc = (c.id === 'metan' || c.id === 'usagi') ? prof.home : '東北家・台所';
+          chosenLoc = (c.id === 'metan' || c.id === 'usagi') ? homeLoc : '東北家・台所';
           const food = c.id === 'zundamon' || c.id === 'zunko' ? 'ずんだ餅' : (c.id === 'ankomon' ? 'あんころ餅' : (c.id === 'kiritan' ? 'きりたんぽ' : 'ごはん'));
           chosenAct = 'お腹が空いて自分から' + food + 'を食べている';
           chosenNext = '食後にひと休み';
           ds.空腹 = Math.max(10, ds.空腹 - 55);
           ds.喜び = Math.min(100, (ds.喜び || 55) + 10);
         } else if (ds.疲労 >= 75) {
-          chosenLoc = prof.home;
+          chosenLoc = homeLoc;
           chosenAct = '少し疲れたのでゆっくり休憩している';
           chosenNext = '元気が戻ったら動く';
           ds.疲労 = Math.max(10, ds.疲労 - 35);
         } else {
-          const pool = prof.actions[band.key] || prof.actions.day;
+          const pool = (actionTable[band.key] && actionTable[band.key].length)
+            ? actionTable[band.key]
+            : ((actionTable.day && actionTable.day.length) ? actionTable.day : prof.actions.day);
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (pick) {
-            chosenLoc = pick.loc;
+            // 拠点がユーザーによって変更されている場合、初期拠点名を行動先にも自動反映
+            chosenLoc = (!ls.customActions && pick.loc === prof.home) ? homeLoc : pick.loc;
             chosenAct = pick.act;
             chosenNext = pick.next;
           }
@@ -1852,12 +1952,16 @@
               '<div class="flex items-start gap-2.5">' +
                 buildCharAvatarHtml(c, 'w-10 h-10', 'text-lg') +
                 '<div class="flex-1 min-w-0">' +
-                  '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center justify-between gap-1.5">' +
                     '<span class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(c.name) + '</span>' +
-                    '<span class="px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-700 dark:text-sky-300 text-[10px] font-semibold shrink-0">📍 ' + escapeHtml(ls.location) + '</span>' +
+                    '<div class="flex items-center gap-1 shrink-0">' +
+                      '<span class="px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-700 dark:text-sky-300 text-[10px] font-semibold">📍 ' + escapeHtml(ls.location) + '</span>' +
+                      '<button type="button" onclick="event.stopPropagation(); openLifeProfileEditModal(\'' + c.id + '\')" title="' + escapeHtml(c.name) + 'の生活設定を修正" class="px-1.5 py-0.5 rounded-lg bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[10px] font-bold transition active:scale-95">✏️</button>' +
+                    '</div>' +
                   '</div>' +
                   '<p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5 leading-snug">' + escapeHtml(ls.currentAction) + '</p>' +
-                  '<div class="text-[10px] text-slate-400 mt-0.5">次の予定: ' + escapeHtml(ls.nextAction || '未定') + ' ／ 目標: ' + escapeHtml(ls.goal || '') + '</div>' +
+                  '<div class="text-[10px] text-slate-400 mt-0.5">拠点: ' + escapeHtml(ls.home || '') + ' ／ 次の予定: ' + escapeHtml(ls.nextAction || '未定') + '</div>' +
+                  '<div class="text-[10px] text-slate-400 truncate">目標: ' + escapeHtml(ls.goal || '') + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="grid grid-cols-4 gap-1.5 text-[10px] pt-1 border-t border-slate-200/60 dark:border-darkborder/60">' +
@@ -1895,6 +1999,114 @@
       if (!state.rooms[charId]) return;
       switchMainTab('chat');
       openChatRoom(charId);
+    }
+
+    function formatLifeActionsToLines(list) {
+      return (list || []).map(a => (a.loc || '') + '｜' + (a.act || '') + '｜' + (a.next || '')).join('\n');
+    }
+
+    function parseLifeActionLines(text, fallbackHome) {
+      return String(text || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const parts = line.split(/[｜|]/);
+          if (parts.length >= 2) {
+            return {
+              loc: (parts[0] || '').trim() || fallbackHome,
+              act: (parts[1] || '').trim() || 'のんびり過ごしている',
+              next: (parts[2] || '').trim() || '次の予定を考える'
+            };
+          }
+          return { loc: fallbackHome, act: line, next: '次の予定を考える' };
+        });
+    }
+
+    function openLifeProfileEditModal(charId) {
+      const char = getChar(charId);
+      const prof = DEFAULT_LIFE_PROFILES[charId];
+      if (!char || !prof) return;
+      if (!state.lifeStates[charId]) state.lifeStates[charId] = createDefaultLifeStates()[charId];
+      const ls = state.lifeStates[charId];
+      uiState.editingLifeCharId = charId;
+
+      const titleEl = document.getElementById('lifeEditModalTitle');
+      if (titleEl) titleEl.textContent = '✏️ ' + char.name + ' の生活設定を修正';
+
+      const homeVal = ls.home || prof.home;
+      document.getElementById('lifeEditHome').value = homeVal;
+      document.getElementById('lifeEditLocation').value = ls.location || homeVal;
+      document.getElementById('lifeEditCurrentAction').value = ls.currentAction || '';
+      document.getElementById('lifeEditNextAction').value = ls.nextAction || '';
+      document.getElementById('lifeEditGoal').value = ls.goal || '';
+      document.getElementById('lifeEditHobbies').value = Array.isArray(ls.hobbies) ? ls.hobbies.join('、') : '';
+
+      const actTable = ls.customActions || prof.actions;
+      document.getElementById('lifeEditActMorning').value = formatLifeActionsToLines(actTable.morning);
+      document.getElementById('lifeEditActDay').value = formatLifeActionsToLines(actTable.day);
+      document.getElementById('lifeEditActEvening').value = formatLifeActionsToLines(actTable.evening);
+      document.getElementById('lifeEditActNight').value = formatLifeActionsToLines(actTable.night);
+
+      openModal('lifeProfileEditModal');
+    }
+
+    function saveLifeProfileEdit() {
+      const charId = uiState.editingLifeCharId;
+      const char = getChar(charId);
+      const prof = DEFAULT_LIFE_PROFILES[charId];
+      if (!char || !prof || !state.lifeStates[charId]) return;
+
+      const ls = state.lifeStates[charId];
+      const newHome = (document.getElementById('lifeEditHome').value || '').trim() || prof.home;
+      const newLoc = (document.getElementById('lifeEditLocation').value || '').trim() || newHome;
+      const newAct = (document.getElementById('lifeEditCurrentAction').value || '').trim() || ls.currentAction;
+      const newNext = (document.getElementById('lifeEditNextAction').value || '').trim() || '未定';
+      const newGoal = (document.getElementById('lifeEditGoal').value || '').trim();
+      const newHobbies = (document.getElementById('lifeEditHobbies').value || '')
+        .split(/[、,，]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const morning = parseLifeActionLines(document.getElementById('lifeEditActMorning').value, newHome);
+      const day = parseLifeActionLines(document.getElementById('lifeEditActDay').value, newHome);
+      const evening = parseLifeActionLines(document.getElementById('lifeEditActEvening').value, newHome);
+      const night = parseLifeActionLines(document.getElementById('lifeEditActNight').value, newHome);
+
+      ls.home = newHome;
+      ls.location = newLoc;
+      ls.currentAction = newAct;
+      ls.nextAction = newNext;
+      ls.goal = newGoal;
+      ls.hobbies = newHobbies;
+
+      const nextActions = {
+        morning: morning.length ? morning : prof.actions.morning,
+        day: day.length ? day : prof.actions.day,
+        evening: evening.length ? evening : prof.actions.evening,
+        night: night.length ? night : prof.actions.night
+      };
+      // 初期値と同じなら customActions は null のまま保持（拠点変更のみでも自動反映）
+      const isSameAsDefault = JSON.stringify(nextActions) === JSON.stringify(prof.actions);
+      ls.customActions = isSameAsDefault ? null : nextActions;
+
+      saveState();
+      closeModal('lifeProfileEditModal');
+      renderLifeTab();
+      showToast(char.name + 'の生活設定を保存しました');
+    }
+
+    function resetLifeProfileEdit() {
+      const charId = uiState.editingLifeCharId;
+      const char = getChar(charId);
+      const defAll = createDefaultLifeStates();
+      if (!char || !defAll[charId]) return;
+
+      state.lifeStates[charId] = defAll[charId];
+      saveState();
+      openLifeProfileEditModal(charId);
+      renderLifeTab();
+      showToast(char.name + 'の生活設定を初期値に戻しました');
     }
 
     // 現在の対人パラメータから「今当てはまる態度だけ」を1行に要約（大幅トークン節約）
@@ -3430,51 +3642,6 @@
       showToast('ルーム設定を更新しました（参加 ' + selectedIds.length + '人）');
     }
 
-    function saveRoomMembers() {
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room) return;
-      const selectedIds = Array.from(document.querySelectorAll('.room-edit-member-cb:checked')).map(cb => cb.value);
-      if (!selectedIds.length) {
-        showToast('最低1人はキャラクターを選択してください');
-        return;
-      }
-      const prevIds = getRoomMemberChars(room).map(c => c.id);
-      const addedIds = selectedIds.filter(id => !prevIds.includes(id));
-      const removedIds = prevIds.filter(id => !selectedIds.includes(id));
-
-      if (!addedIds.length && !removedIds.length) {
-        closeModal('roomMembersModal');
-        return;
-      }
-
-      room.members = selectedIds;
-      room.isGroup = selectedIds.length > 1;
-      ensureRoomCharStats(room);
-
-      const announceCb = document.getElementById('announceMemberChangeCb');
-      if (announceCb && announceCb.checked) {
-        const notes = [];
-        if (addedIds.length) {
-          const addedNames = addedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
-          notes.push(addedNames + 'がこの場に新しく合流した。');
-        }
-        if (removedIds.length) {
-          const removedNames = removedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
-          notes.push(removedNames + 'はいったんその場を離れた。');
-        }
-        room.messages.push({
-          role: 'model',
-          text: '【ト書き】\n（' + notes.join(' ') + '）',
-          time: formatTimeNow()
-        });
-      }
-
-      saveState();
-      closeModal('roomMembersModal');
-      renderActiveRoom(false);
-      showToast('参加メンバーを更新しました（現在 ' + selectedIds.length + '人）');
-    }
-
     // =========================================================================
     // 10. プロンプト生成・履歴要約・チャット送受信（ストリーミング対応）
     // =========================================================================
@@ -3483,6 +3650,10 @@
       const memberIds = members.map(c => c.id);
       const isMulti = room.isGroup || members.length > 1;
       const memberListNames = members.map(c => '`' + c.name + '`').join('、');
+      const turnPacingLine = isMulti
+        ? '【参加メンバー】' + memberListNames + '（1ターンで1〜15ブロックの自然な掛け合い。各ブロックは【キャラ名】で始める）'
+        : '【参加メンバー】' + memberListNames + '（1ターンで1〜4ブロック。各ブロックは【キャラ名】で始める）';
+      const livingRule = buildLivingRuleForMembers(memberIds);
 
       // 前半：変わらない固定ルール＆キャラ設定（自動キャッシュが効くように先頭に配置）
       const staticMemberPrompts = members.map(c => '### ' + c.name + '(' + c.id + ')\n' + c.prompt).join('\n\n');
