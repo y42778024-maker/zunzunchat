@@ -284,10 +284,17 @@
           <button onclick="advanceToNextMorning()" class="px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] font-semibold shrink-0 transition active:scale-95">🌅 次の朝へ</button>
           <button onclick="syncGameTimeToReal()" class="px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-darkelevated text-[10px] font-medium shrink-0 transition active:scale-95">現在時刻に同期</button>
         </div>
+        <!-- 第3段階：生活タブ内サブナビ（様子 / 関係性 / 思い出 / 自発会話） -->
+        <div class="grid grid-cols-4 gap-1 pt-1">
+          <button id="lifeSubBtn-status" onclick="switchLifeSubTab('status')" class="py-1.5 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition active:scale-95">🧭 様子</button>
+          <button id="lifeSubBtn-relations" onclick="switchLifeSubTab('relations')" class="py-1.5 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition active:scale-95">💞 関係性</button>
+          <button id="lifeSubBtn-memories" onclick="switchLifeSubTab('memories')" class="py-1.5 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition active:scale-95">📖 思い出</button>
+          <button id="lifeSubBtn-autochat" onclick="switchLifeSubTab('autochat')" class="py-1.5 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition active:scale-95">💬 自発会話</button>
+        </div>
       </div>
 
-      <!-- 7人の様子 & 生活ログ -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+      <!-- サブタブ1：7人の様子 & 生活ログ -->
+      <div id="life-sub-status" class="flex-1 overflow-y-auto p-3 space-y-3 pb-6">
         <div class="flex items-center justify-between px-0.5">
           <h2 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-500"></i>
@@ -307,6 +314,69 @@
           </div>
           <div id="lifeLogList" class="space-y-1.5"></div>
         </div>
+      </div>
+
+      <!-- サブタブ2：キャラクター間の非対称な人間関係 -->
+      <div id="life-sub-relations" class="hidden flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h2 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="heart-handshake" class="w-3.5 h-3.5 text-rose-500"></i>
+              <span>誰から見た関係性？</span>
+            </h2>
+            <span class="text-[10px] text-slate-400">A→B と B→A は非対称に変化</span>
+          </div>
+          <div id="relationCharTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+        <div id="relationCardsContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- サブタブ3：キャラ別・個別記憶＆思い出アルバム -->
+      <div id="life-sub-memories" class="hidden flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5 gap-2">
+            <h2 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="book-heart" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span>キャラ別・思い出アルバム</span>
+            </h2>
+            <button onclick="openAddCharMemoryModal()" class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[10px] font-bold shrink-0 transition active:scale-95">+ 思い出を追加</button>
+          </div>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 px-0.5 leading-snug">チャット時は7人全員分を送らず、参加キャラの関連記憶だけを最大3件自動検索してAIへ渡します。</p>
+          <div id="memoryCharTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+        <div id="charMemoriesList" class="space-y-2"></div>
+      </div>
+
+      <!-- サブタブ4：プレイヤー不在時のキャラ同士の自発会話 -->
+      <div id="life-sub-autochat" class="hidden flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="messages-square" class="w-3.5 h-3.5 text-purple-500"></i>
+                <span>キャラ同士の自発会話</span>
+              </h2>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">低コストモデル（3.8 Flash）専用・関係性と思い出に自動反映</p>
+            </div>
+            <button id="btnTriggerAutoChat" onclick="generateCharacterAutoChat(true)" class="px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-[11px] font-bold shrink-0 shadow-sm transition active:scale-95">
+              ✨ 今すぐ覗く
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-darkborder/70">
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">時間進行時の自動発生:</span>
+            <div class="flex items-center gap-1">
+              <button id="autoChatFreq-manual" onclick="setAutoChatFreq('manual')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition">手動のみ</button>
+              <button id="autoChatFreq-low" onclick="setAutoChatFreq('low')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition">低(25%)</button>
+              <button id="autoChatFreq-medium" onclick="setAutoChatFreq('medium')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition">中(50%)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-xs font-bold text-slate-600 dark:text-slate-300">最近の自発会話ログ</span>
+          <button onclick="clearAutoChatLogs()" class="text-[10px] text-slate-400 hover:text-rose-500 transition">履歴消去</button>
+        </div>
+        <div id="autoChatLogsList" class="space-y-2.5"></div>
       </div>
     </section>
 
@@ -784,6 +854,53 @@
       </div>
     </div>
 
+    <!-- 11. キャラ別思い出の手動追加モーダル -->
+    <div id="addCharMemoryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 id="addMemModalTitle" class="font-bold text-sm flex items-center gap-1.5">
+            <span>📖 思い出を追加</span>
+          </h3>
+          <button onclick="closeModal('addCharMemoryModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">記憶の種類</label>
+              <select id="addMemType" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-500">
+                <option value="player">プレイヤーとの出来事</option>
+                <option value="char">キャラ同士の出来事</option>
+                <option value="promise">約束</option>
+                <option value="pref">好きなもの・苦手なもの</option>
+                <option value="fight">過去の喧嘩</option>
+                <option value="reconcile">仲直りした出来事</option>
+                <option value="special">特別な思い出</option>
+                <option value="goal">進行中の目標</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">重要度</label>
+              <select id="addMemImportance" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-500">
+                <option value="3">★★★ 最重要</option>
+                <option value="2" selected>★★ 重要</option>
+                <option value="1">★ メモ</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">内容（簡潔に書くとトークン節約になります）</label>
+            <textarea id="addMemText" rows="3" placeholder="例：あんこもんと餅勝負で引き分けて、今度また再戦する約束をした。" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-2.5 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeModal('addCharMemoryModal')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="saveNewCharMemory()" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold">記録する</button>
+        </div>
+      </div>
+    </div>
+
     <!-- トースト通知 -->
     <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
       <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
@@ -808,8 +925,85 @@
       sns_reply: 'SNSリプライ返信',
       sns_char_post: 'SNSキャラ投稿',
       auto_contact: 'キャラ自動連絡',
-      reply_suggestions: '返信候補(3択)'
+      reply_suggestions: '返信候補(3択)',
+      char_auto_chat: 'キャラ同士の自発会話'
     };
+
+    // 第3段階：キャラクター間の非対称な人間関係（7項目）定義
+    const RELATION_KEYS = [
+      { key: '親密度', color: 'bg-pink-500' },
+      { key: '信頼度', color: 'bg-emerald-500' },
+      { key: '尊敬', color: 'bg-sky-500' },
+      { key: 'ライバル意識', color: 'bg-orange-500' },
+      { key: '苦手意識', color: 'bg-slate-500' },
+      { key: '嫉妬', color: 'bg-purple-500' },
+      { key: '安心感', color: 'bg-teal-500' }
+    ];
+
+    const MEMORY_TYPE_META = {
+      player:    { label: 'プレイヤーとの出来事', badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-300' },
+      char:      { label: 'キャラ同士', badge: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' },
+      promise:   { label: '約束', badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-300' },
+      pref:      { label: '好き・苦手', badge: 'bg-pink-500/15 text-pink-600 dark:text-pink-300' },
+      fight:     { label: '喧嘩', badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300' },
+      reconcile: { label: '仲直り', badge: 'bg-teal-500/15 text-teal-600 dark:text-teal-300' },
+      special:   { label: '特別な思い出', badge: 'bg-purple-500/15 text-purple-600 dark:text-purple-300' },
+      goal:      { label: '進行中の目標', badge: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300' }
+    };
+
+    function createDefaultCharRelations() {
+      const ids = ['zundamon', 'ankomon', 'itako', 'zunko', 'kiritan', 'metan', 'usagi'];
+      const map = {};
+      ids.forEach(a => {
+        map[a] = {};
+        ids.forEach(b => {
+          if (a === b) return;
+          map[a][b] = { 親密度: 65, 信頼度: 65, 尊敬: 45, ライバル意識: 10, 苦手意識: 10, 嫉妬: 5, 安心感: 65 };
+        });
+      });
+      const setRel = (a, b, patch) => { if (map[a] && map[a][b]) Object.assign(map[a][b], patch); };
+      // 公式設定ベースの非対称な初期関係
+      setRel('zundamon', 'ankomon', { 親密度: 75, 信頼度: 70, ライバル意識: 85, 安心感: 65 });
+      setRel('ankomon', 'zundamon', { 親密度: 72, 信頼度: 65, ライバル意識: 92, 嫉妬: 25, 安心感: 60 });
+      setRel('zundamon', 'zunko',   { 親密度: 92, 信頼度: 92, 尊敬: 75, 安心感: 90 });
+      setRel('zunko', 'zundamon',   { 親密度: 90, 信頼度: 88, 安心感: 88 });
+      setRel('zundamon', 'kiritan', { 親密度: 80, 信頼度: 72, 苦手意識: 25, 安心感: 68 });
+      setRel('kiritan', 'zundamon', { 親密度: 78, 信頼度: 60, 尊敬: 15, 安心感: 72 });
+      setRel('ankomon', 'kiritan',  { 親密度: 62, 信頼度: 55, 苦手意識: 35, ライバル意識: 40 });
+      setRel('kiritan', 'ankomon',  { 親密度: 65, 信頼度: 55, 尊敬: 15 });
+      setRel('kiritan', 'zunko',    { 親密度: 98, 信頼度: 95, 尊敬: 85, 嫉妬: 35, 安心感: 95 });
+      setRel('zunko', 'kiritan',    { 親密度: 88, 信頼度: 75, 安心感: 82 });
+      setRel('itako', 'zunko',      { 親密度: 94, 信頼度: 90, 安心感: 92 });
+      setRel('itako', 'kiritan',    { 親密度: 92, 信頼度: 85, 安心感: 90 });
+      setRel('zunko', 'itako',      { 親密度: 90, 信頼度: 92, 尊敬: 90, 安心感: 92 });
+      setRel('kiritan', 'itako',    { 親密度: 82, 信頼度: 80, 尊敬: 65, 安心感: 85 });
+      setRel('metan', 'zunko',      { 親密度: 90, 信頼度: 90, 安心感: 88 });
+      setRel('zunko', 'metan',      { 親密度: 90, 信頼度: 90, 安心感: 88 });
+      setRel('metan', 'itako',      { 親密度: 82, 信頼度: 85, 尊敬: 85, 安心感: 82 });
+      setRel('metan', 'kiritan',    { 親密度: 68, 信頼度: 65, 苦手意識: 28 });
+      setRel('kiritan', 'metan',    { 親密度: 66, 信頼度: 65, 尊敬: 35 });
+      setRel('usagi', 'zunko',      { 親密度: 85, 信頼度: 85, 安心感: 85 });
+      setRel('usagi', 'metan',      { 親密度: 84, 信頼度: 84, 安心感: 84 });
+      setRel('usagi', 'itako',      { 親密度: 72, 信頼度: 82, 尊敬: 85, 安心感: 80 });
+      setRel('zunko', 'usagi',      { 親密度: 85, 信頼度: 86, 安心感: 84 });
+      setRel('metan', 'usagi',      { 親密度: 84, 信頼度: 85, 安心感: 84 });
+      setRel('zundamon', 'metan',   { 親密度: 85, 信頼度: 82, 安心感: 84 });
+      setRel('metan', 'zundamon',   { 親密度: 85, 信頼度: 80, 安心感: 82 });
+      return map;
+    }
+
+    function createDefaultCharMemories() {
+      const nowLabel = '初期記憶';
+      return {
+        zundamon: [{ id: 'mem_init_z1', type: 'goal', importance: 2, text: 'みんなに美味しいずんだ餅をたくさん食べてもらうことが夢。', time: nowLabel, related: ['zunko'] }],
+        ankomon:  [{ id: 'mem_init_a1', type: 'goal', importance: 2, text: 'ずんだもんに勝負で勝ってあんころ餅の凄さを認めさせたい。', time: nowLabel, related: ['zundamon'] }],
+        itako:    [{ id: 'mem_init_i1', type: 'special', importance: 2, text: 'ずんちゃんときりちゃん、みんなが元気に過ごす東北家の毎日が宝物。', time: nowLabel, related: ['zunko', 'kiritan'] }],
+        zunko:    [{ id: 'mem_init_zu1', type: 'pref', importance: 2, text: 'ずんだもんとの相棒コンビと、めたん・うさぎとの学校生活が大好き。', time: nowLabel, related: ['zundamon', 'metan', 'usagi'] }],
+        kiritan:  [{ id: 'mem_init_k1', type: 'special', importance: 2, text: 'ずん姉様に褒められると何より嬉しい。ずんだもんをからかうのも日課。', time: nowLabel, related: ['zunko', 'zundamon'] }],
+        metan:    [{ id: 'mem_init_m1', type: 'pref', importance: 2, text: '河川敷のテント暮らしでも、半額シール探索と友達との時間は譲れない。', time: nowLabel, related: ['zunko', 'itako'] }],
+        usagi:    [{ id: 'mem_init_u1', type: 'pref', importance: 2, text: 'ぬいぐるみ「いなば」は大切な相棒。ずん子・めたんの人との時間が落ち着く。', time: nowLabel, related: ['zunko', 'metan'] }]
+      };
+    }
 
     const AVAILABLE_MODELS = [
       {
@@ -1348,12 +1542,16 @@
       settings: {
         autoContactEnabled: true,
         abuseLimitEnabled: true,
+        autoChatFreq: 'manual',
         unansweredAutoCount: 0,
         lastActiveTs: Date.now()
       },
       worldTime: createDefaultWorldTime(),
       lifeStates: createDefaultLifeStates(),
       lifeLogs: [],
+      charRelations: createDefaultCharRelations(),
+      charMemories: createDefaultCharMemories(),
+      autoChatLogs: [],
       characters: [],
       rooms: {},
       posts: [],
@@ -1363,10 +1561,14 @@
     let uiState = {
       activeTab: 'timeline',
       activeRoomId: null,
+      lifeSubTab: 'status',
+      selectedRelationCharId: 'zundamon',
+      selectedMemoryCharId: 'zundamon',
       replyingPostId: null,
       isGeneratingChat: false,
       isGeneratingTimeline: false,
       isGeneratingAutoContact: false,
+      isGeneratingAutoChat: false,
       editingCharId: null,
       editingMsgIndex: null,
       editingLifeCharId: null,
@@ -1575,12 +1777,16 @@
         settings: {
           autoContactEnabled: true,
           abuseLimitEnabled: true,
+          autoChatFreq: 'manual',
           unansweredAutoCount: 0,
           lastActiveTs: Date.now()
         },
         worldTime: createDefaultWorldTime(),
         lifeStates: createDefaultLifeStates(),
         lifeLogs: [],
+        charRelations: createDefaultCharRelations(),
+        charMemories: createDefaultCharMemories(),
+        autoChatLogs: [],
         characters: chars,
         rooms: rooms,
         posts: JSON.parse(JSON.stringify(INITIAL_POSTS)),
@@ -1617,6 +1823,29 @@
           if (mls.nextAction === 'アパートに戻る') mls.nextAction = 'テントに戻る';
         }
         state.lifeLogs = Array.isArray(parsed.lifeLogs) ? parsed.lifeLogs : [];
+
+        // 第3段階データ（関係性・キャラ別記憶・自発会話ログ）の互換移行
+        const defRels = createDefaultCharRelations();
+        state.charRelations = {};
+        Object.keys(defRels).forEach(a => {
+          state.charRelations[a] = {};
+          Object.keys(defRels[a]).forEach(b => {
+            const savedPair = parsed.charRelations && parsed.charRelations[a] && parsed.charRelations[a][b];
+            state.charRelations[a][b] = Object.assign({}, defRels[a][b], savedPair || {});
+          });
+        });
+
+        const defMems = createDefaultCharMemories();
+        state.charMemories = {};
+        Object.keys(defMems).forEach(id => {
+          state.charMemories[id] = (parsed.charMemories && Array.isArray(parsed.charMemories[id]))
+            ? parsed.charMemories[id]
+            : defMems[id];
+        });
+        state.autoChatLogs = Array.isArray(parsed.autoChatLogs) ? parsed.autoChatLogs : [];
+        if (!['manual', 'low', 'medium'].includes(state.settings.autoChatFreq)) {
+          state.settings.autoChatFreq = 'manual';
+        }
 
         const savedChars = Array.isArray(parsed.characters) ? parsed.characters : [];
         state.characters = def.characters.map(dc => {
@@ -1835,6 +2064,9 @@
             const lsB = state.lifeStates[b.id];
             if (lsA) lsA.loneliness = Math.max(0, lsA.loneliness - 18);
             if (lsB) lsB.loneliness = Math.max(0, lsB.loneliness - 18);
+            // 同席交流で非対称に関係性をほんの少しずつ育てる（急激な変化を防止）
+            adjustRelation(a.id, b.id, { 親密度: 1, 安心感: 1 });
+            adjustRelation(b.id, a.id, { 親密度: 1, 信頼度: 1 });
             addLifeLog(a.id, loc + 'で' + a.name + 'と' + b.name + 'が一緒に楽しく過ごした', loc);
           }
         });
@@ -1862,6 +2094,12 @@
       if (uiState.activeTab === 'life') renderLifeTab();
       if (reason === 'manual') {
         showToast('ゲーム内時間を ' + (minutes >= 60 ? (minutes / 60) + '時間' : minutes + '分') + ' 進めました');
+        // 自発会話の自動発生設定がON（low/medium）のときのみ確率で1件だけ低コスト生成
+        const freq = (state.settings && state.settings.autoChatFreq) || 'manual';
+        const prob = freq === 'medium' ? 0.5 : (freq === 'low' ? 0.25 : 0);
+        if (prob > 0 && Math.random() < prob && !uiState.isGeneratingAutoChat) {
+          generateCharacterAutoChat(false);
+        }
       }
     }
 
@@ -1940,6 +2178,36 @@
         toggleBtn.textContent = on ? '自律ON' : '自律OFF';
         toggleBtn.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold shrink-0 transition active:scale-95 ' +
           (on ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-500');
+      }
+
+      // サブタブのアクティブ表示切替
+      const sub = uiState.lifeSubTab || 'status';
+      ['status', 'relations', 'memories', 'autochat'].forEach(key => {
+        const panel = document.getElementById('life-sub-' + key);
+        const btn = document.getElementById('lifeSubBtn-' + key);
+        if (panel) panel.classList.toggle('hidden', key !== sub);
+        if (btn) {
+          btn.className = 'py-1.5 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition active:scale-95 ' +
+            (key === sub
+              ? 'bg-emerald-500 text-white shadow-sm'
+              : 'bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300');
+        }
+      });
+
+      if (sub === 'relations') {
+        renderLifeRelationsView();
+        lucide.createIcons();
+        return;
+      }
+      if (sub === 'memories') {
+        renderLifeMemoriesView();
+        lucide.createIcons();
+        return;
+      }
+      if (sub === 'autochat') {
+        renderLifeAutoChatView();
+        lucide.createIcons();
+        return;
       }
 
       const cardsEl = document.getElementById('lifeCharCards');
@@ -2109,6 +2377,461 @@
       showToast(char.name + 'の生活設定を初期値に戻しました');
     }
 
+    // =========================================================================
+    // 3.6 第3段階：キャラクター間関係性・個別記憶・自発会話エンジン
+    // =========================================================================
+    function switchLifeSubTab(subKey) {
+      uiState.lifeSubTab = subKey;
+      renderLifeTab();
+    }
+
+    function getRelation(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return null;
+      if (!state.charRelations) state.charRelations = createDefaultCharRelations();
+      if (!state.charRelations[fromId]) state.charRelations[fromId] = {};
+      if (!state.charRelations[fromId][toId]) {
+        state.charRelations[fromId][toId] = { 親密度: 65, 信頼度: 65, 尊敬: 45, ライバル意識: 10, 苦手意識: 10, 嫉妬: 5, 安心感: 65 };
+      }
+      return state.charRelations[fromId][toId];
+    }
+
+    // 1回の出来事で極端に関係が変わらないよう、変動幅を -6〜+6 に制限
+    function adjustRelation(fromId, toId, deltas) {
+      const rel = getRelation(fromId, toId);
+      if (!rel || !deltas) return false;
+      let changed = false;
+      RELATION_KEYS.forEach(item => {
+        const d = deltas[item.key];
+        if (typeof d === 'number' && d !== 0) {
+          const clampedDelta = Math.max(-6, Math.min(6, Math.round(d)));
+          const next = Math.max(0, Math.min(100, (rel[item.key] || 0) + clampedDelta));
+          if (next !== rel[item.key]) {
+            rel[item.key] = next;
+            changed = true;
+          }
+        }
+      });
+      return changed;
+    }
+
+    // 複数人チャット用：参加ペアの特徴的な関係性だけを最大4件・超コンパクトに1行化（トークン節約）
+    function buildRelationsSummaryForRoom(memberIds) {
+      if (!Array.isArray(memberIds) || memberIds.length < 2) return '';
+      const notable = [];
+      for (let i = 0; i < memberIds.length; i++) {
+        for (let j = 0; j < memberIds.length; j++) {
+          if (i === j) continue;
+          const a = memberIds[i];
+          const b = memberIds[j];
+          const rel = getRelation(a, b);
+          if (!rel) continue;
+          const tags = [];
+          if (rel.親密度 >= 85) tags.push('親密' + rel.親密度);
+          else if (rel.親密度 <= 35) tags.push('疎遠' + rel.親密度);
+          if (rel.ライバル意識 >= 65) tags.push('ライバル' + rel.ライバル意識);
+          if (rel.尊敬 >= 80) tags.push('尊敬' + rel.尊敬);
+          if (rel.苦手意識 >= 35) tags.push('苦手' + rel.苦手意識);
+          if (rel.嫉妬 >= 35) tags.push('嫉妬' + rel.嫉妬);
+          if (tags.length) {
+            const cA = getChar(a);
+            const cB = getChar(b);
+            const score = (rel.ライバル意識 || 0) + (rel.苦手意識 || 0) + (rel.嫉妬 || 0) + Math.abs((rel.親密度 || 65) - 65);
+            notable.push({ score: score, text: (cA ? cA.name : a) + '→' + (cB ? cB.name : b) + ':' + tags.slice(0, 2).join(',') });
+          }
+        }
+      }
+      notable.sort((x, y) => y.score - x.score);
+      const picked = notable.slice(0, 4).map(x => x.text);
+      return picked.length ? '【キャラ間関係(抜粋)】' + picked.join(' / ') : '';
+    }
+
+    function selectRelationViewChar(charId) {
+      uiState.selectedRelationCharId = charId;
+      renderLifeRelationsView();
+    }
+
+    function renderLifeRelationsView() {
+      const tabsEl = document.getElementById('relationCharTabs');
+      const cardsEl = document.getElementById('relationCardsContainer');
+      if (!tabsEl || !cardsEl) return;
+      const fromId = uiState.selectedRelationCharId || 'zundamon';
+
+      tabsEl.innerHTML = state.characters.map(c => {
+        const active = c.id === fromId;
+        return (
+          '<button onclick="selectRelationViewChar(\'' + c.id + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ' +
+          (active ? 'bg-rose-500 text-white border-rose-500' : 'bg-slate-50 dark:bg-darkcard text-slate-600 dark:text-slate-300 border-slate-200 dark:border-darkborder') + '">' +
+            c.emoji + ' ' + escapeHtml(c.name) +
+          '</button>'
+        );
+      }).join('');
+
+      const fromChar = getChar(fromId);
+      const others = state.characters.filter(c => c.id !== fromId);
+      cardsEl.innerHTML = others.map(target => {
+        const rel = getRelation(fromId, target.id);
+        const reverseRel = getRelation(target.id, fromId);
+        const bars = RELATION_KEYS.map(item => {
+          const v = rel[item.key] || 0;
+          return (
+            '<div class="space-y-0.5">' +
+              '<div class="flex items-center justify-between text-[10px]">' +
+                '<span class="text-slate-500 dark:text-slate-400">' + item.key + '</span>' +
+                '<span class="font-bold">' + v + '</span>' +
+              '</div>' +
+              '<div class="h-1.5 rounded-full bg-slate-200 dark:bg-darkbg overflow-hidden">' +
+                '<div class="h-full rounded-full ' + item.color + '" style="width:' + v + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                buildCharAvatarHtml(target, 'w-8 h-8', 'text-sm') +
+                '<div class="min-w-0">' +
+                  '<div class="font-bold text-xs truncate">' + escapeHtml(fromChar ? fromChar.name : '') + ' → ' + escapeHtml(target.name) + '</div>' +
+                  '<div class="text-[10px] text-slate-400">相手からの親密度: ' + (reverseRel ? reverseRel.親密度 : 65) + ' ／ 信頼: ' + (reverseRel ? reverseRel.信頼度 : 65) + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-x-3 gap-y-1.5">' + bars + '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    // ---- キャラ別・個別記憶＆思い出アルバム ----
+    function addCharMemory(charId, type, text, importance, relatedIds) {
+      if (!charId || !text || !text.trim()) return false;
+      if (!state.charMemories) state.charMemories = createDefaultCharMemories();
+      if (!Array.isArray(state.charMemories[charId])) state.charMemories[charId] = [];
+      const clean = text.trim().slice(0, 80);
+      const list = state.charMemories[charId];
+      // 同一内容の重複登録を防止
+      if (list.some(m => m.text === clean)) return false;
+
+      const dObj = getWorldDateObj();
+      const stamp = (dObj.getMonth() + 1) + '/' + dObj.getDate() + ' ' + formatWorldTimeShort();
+      list.unshift({
+        id: 'mem_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type: MEMORY_TYPE_META[type] ? type : 'char',
+        importance: Math.max(1, Math.min(3, parseInt(importance, 10) || 2)),
+        text: clean,
+        time: stamp,
+        related: Array.isArray(relatedIds) ? relatedIds : []
+      });
+
+      // 最大30件に整理（重要度の低い古い記憶から削除）
+      if (list.length > 30) {
+        let dropIdx = list.length - 1;
+        for (let i = list.length - 1; i >= 0; i--) {
+          if ((list[i].importance || 1) === 1) { dropIdx = i; break; }
+        }
+        list.splice(dropIdx, 1);
+      }
+      return true;
+    }
+
+    function deleteCharMemory(charId, memId) {
+      if (!state.charMemories || !Array.isArray(state.charMemories[charId])) return;
+      state.charMemories[charId] = state.charMemories[charId].filter(m => m.id !== memId);
+      saveState();
+      renderLifeMemoriesView();
+      showToast('思い出を削除しました');
+    }
+
+    function selectMemoryViewChar(charId) {
+      uiState.selectedMemoryCharId = charId;
+      renderLifeMemoriesView();
+    }
+
+    function renderLifeMemoriesView() {
+      const tabsEl = document.getElementById('memoryCharTabs');
+      const listEl = document.getElementById('charMemoriesList');
+      if (!tabsEl || !listEl) return;
+      const charId = uiState.selectedMemoryCharId || 'zundamon';
+
+      tabsEl.innerHTML = state.characters.map(c => {
+        const active = c.id === charId;
+        const count = (state.charMemories && state.charMemories[c.id]) ? state.charMemories[c.id].length : 0;
+        return (
+          '<button onclick="selectMemoryViewChar(\'' + c.id + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ' +
+          (active ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 dark:bg-darkcard text-slate-600 dark:text-slate-300 border-slate-200 dark:border-darkborder') + '">' +
+            c.emoji + ' ' + escapeHtml(c.name) + ' (' + count + ')' +
+          '</button>'
+        );
+      }).join('');
+
+      const list = (state.charMemories && state.charMemories[charId]) ? state.charMemories[charId] : [];
+      if (!list.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-[11px] text-slate-400 bg-slate-50 dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder">まだ思い出が記録されていません。チャットや自発会話、または右上の「+ 思い出を追加」から増やせます。</div>';
+        return;
+      }
+
+      listEl.innerHTML = list.map(m => {
+        const meta = MEMORY_TYPE_META[m.type] || MEMORY_TYPE_META.char;
+        const stars = '★'.repeat(Math.max(1, Math.min(3, m.importance || 2)));
+        return (
+          '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-1.5">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + meta.badge + '">' + escapeHtml(meta.label) + '</span>' +
+                '<span class="text-[10px] text-amber-500 font-bold">' + stars + '</span>' +
+                '<span class="text-[10px] text-slate-400">' + escapeHtml(m.time || '') + '</span>' +
+              '</div>' +
+              '<button onclick="deleteCharMemory(\'' + charId + '\', \'' + escapeHtml(m.id) + '\')" class="text-slate-400 hover:text-rose-500 text-[10px] px-1">削除</button>' +
+            '</div>' +
+            '<p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">' + escapeHtml(m.text) + '</p>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function openAddCharMemoryModal() {
+      const charId = uiState.selectedMemoryCharId || 'zundamon';
+      const char = getChar(charId);
+      const titleEl = document.getElementById('addMemModalTitle');
+      if (titleEl) titleEl.textContent = '📖 ' + (char ? char.name : '') + ' の思い出を追加';
+      const ta = document.getElementById('addMemText');
+      if (ta) ta.value = '';
+      openModal('addCharMemoryModal');
+    }
+
+    function saveNewCharMemory() {
+      const charId = uiState.selectedMemoryCharId || 'zundamon';
+      const type = document.getElementById('addMemType').value || 'player';
+      const importance = parseInt(document.getElementById('addMemImportance').value, 10) || 2;
+      const text = (document.getElementById('addMemText').value || '').trim();
+      if (!text) {
+        showToast('思い出の内容を入力してください');
+        return;
+      }
+      addCharMemory(charId, type, text, importance, []);
+      saveState();
+      closeModal('addCharMemoryModal');
+      renderLifeMemoriesView();
+      showToast('思い出アルバムに記録しました');
+    }
+
+    // 関連記憶のローカル検索（7人全員分は絶対に送らず、参加キャラの関連記憶のみ最大3件抽出）
+    function searchRelevantMemoriesForRoom(room, memberIds) {
+      if (!room || !Array.isArray(memberIds) || !memberIds.length || !state.charMemories) return '';
+      const recentText = (room.messages || []).slice(-4).map(m => stripHiddenStatTags(m.text)).join(' ');
+      const candidates = [];
+
+      memberIds.forEach(cId => {
+        const list = state.charMemories[cId] || [];
+        const char = getChar(cId);
+        list.forEach((m, idx) => {
+          let score = (m.importance || 1) * 3 + (idx < 3 ? 2 : 0);
+          // 参加メンバーに関連する記憶を加点
+          if (Array.isArray(m.related) && m.related.some(r => memberIds.includes(r))) score += 4;
+          // プレイヤーとの約束・特別な思い出を加点
+          if (m.type === 'promise' || m.type === 'special') score += 2;
+          // 直近会話とのキーワード一致（2文字以上の語）を加点
+          if (recentText && m.text) {
+            const tokens = m.text.split(/[\s、。・「」！？,]+/).filter(w => w.length >= 2);
+            tokens.forEach(w => {
+              if (recentText.includes(w.slice(0, 4))) score += 5;
+            });
+          }
+          candidates.push({ score: score, charName: char ? char.name : cId, text: m.text });
+        });
+      });
+
+      candidates.sort((a, b) => b.score - a.score);
+      const top = candidates.slice(0, 3);
+      if (!top.length) return '';
+      return '【関連する個別記憶(抜粋)】\n' + top.map(x => '・' + x.charName + ': ' + x.text).join('\n');
+    }
+
+    // ---- プレイヤー不在時のキャラ同士の自発会話（低コストモデル専用） ----
+    function setAutoChatFreq(freq) {
+      if (!state.settings) state.settings = {};
+      state.settings.autoChatFreq = freq;
+      saveState();
+      renderLifeAutoChatView();
+      const labels = { manual: '手動のみ', low: '低(25%)', medium: '中(50%)' };
+      showToast('自発会話の自動発生を「' + (labels[freq] || freq) + '」にしました');
+    }
+
+    function clearAutoChatLogs() {
+      state.autoChatLogs = [];
+      saveState();
+      renderLifeAutoChatView();
+      showToast('自発会話の履歴を消去しました');
+    }
+
+    function renderLifeAutoChatView() {
+      const freq = (state.settings && state.settings.autoChatFreq) || 'manual';
+      ['manual', 'low', 'medium'].forEach(key => {
+        const btn = document.getElementById('autoChatFreq-' + key);
+        if (!btn) return;
+        btn.className = 'px-2 py-1 rounded-lg text-[10px] font-bold transition ' +
+          (freq === key
+            ? 'bg-purple-500 text-white'
+            : 'bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder text-slate-500 dark:text-slate-400');
+      });
+
+      const listEl = document.getElementById('autoChatLogsList');
+      if (!listEl) return;
+      if (!state.autoChatLogs || !state.autoChatLogs.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-[11px] text-slate-400 bg-slate-50 dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder">まだ自発会話の記録がありません。上の「✨ 今すぐ覗く」を押すと、今近くにいるキャラ同士の会話が見られます。</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.autoChatLogs.slice(0, 20).map(entry => {
+        const membersHtml = (entry.members || []).map(id => {
+          const c = getChar(id);
+          return c ? (c.emoji + ' ' + escapeHtml(c.name)) : escapeHtml(id);
+        }).join(' × ');
+        const linesHtml = (entry.lines || []).map(l => {
+          const c = getChar(l.speakerId);
+          return (
+            '<div class="flex items-start gap-2">' +
+              buildCharAvatarHtml(c, 'w-7 h-7', 'text-xs') +
+              '<div class="flex-1 min-w-0">' +
+                '<div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">' + escapeHtml(c ? c.name : l.speakerId) + '</div>' +
+                '<div class="text-xs text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">' + escapeHtml(l.text) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5">' +
+            '<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70 dark:border-darkborder/70">' +
+              '<div class="text-[11px] font-bold truncate">' + membersHtml + '</div>' +
+              '<span class="text-[10px] text-slate-400 shrink-0">📍 ' + escapeHtml(entry.location || '') + ' ・ ' + escapeHtml(entry.time || '') + '</span>' +
+            '</div>' +
+            '<div class="space-y-2">' + linesHtml + '</div>' +
+            (entry.summary ? '<div class="px-2.5 py-1.5 rounded-xl bg-purple-500/10 text-[10px] text-purple-700 dark:text-purple-300 font-medium">💡 ' + escapeHtml(entry.summary) + '</div>' : '') +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function pickAutoChatPair() {
+      // 同じ場所にいるペアを優先、いなければ東北家メンバーや仲良しペアから2人選出
+      const byLoc = {};
+      state.characters.forEach(c => {
+        const ls = state.lifeStates && state.lifeStates[c.id];
+        const loc = ls ? ls.location : '東北家・リビング';
+        if (!byLoc[loc]) byLoc[loc] = [];
+        byLoc[loc].push(c);
+      });
+      const sameLocGroups = Object.keys(byLoc).filter(loc => byLoc[loc].length >= 2);
+      if (sameLocGroups.length) {
+        const loc = sameLocGroups[Math.floor(Math.random() * sameLocGroups.length)];
+        const arr = byLoc[loc].slice().sort(() => Math.random() - 0.5);
+        return { location: loc, members: arr.slice(0, 2) };
+      }
+      const shuffled = state.characters.slice().sort(() => Math.random() - 0.5);
+      const a = shuffled[0];
+      const b = shuffled[1];
+      const loc = (state.lifeStates && state.lifeStates[a.id]) ? state.lifeStates[a.id].location : '東北家・リビング';
+      return { location: loc, members: [a, b] };
+    }
+
+    async function generateCharacterAutoChat(isManual) {
+      if (uiState.isGeneratingAutoChat) return;
+      uiState.isGeneratingAutoChat = true;
+      const btn = document.getElementById('btnTriggerAutoChat');
+      if (btn) { btn.disabled = true; btn.textContent = '覗き見中...'; }
+
+      try {
+        const picked = pickAutoChatPair();
+        const a = picked.members[0];
+        const b = picked.members[1];
+        const lsA = (state.lifeStates && state.lifeStates[a.id]) || {};
+        const lsB = (state.lifeStates && state.lifeStates[b.id]) || {};
+        const relAB = getRelation(a.id, b.id);
+        const relBA = getRelation(b.id, a.id);
+
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            lines: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  speakerId: { type: 'STRING' },
+                  text: { type: 'STRING' }
+                },
+                required: ['speakerId', 'text']
+              }
+            },
+            summary: { type: 'STRING' },
+            memoryNote: { type: 'STRING' },
+            memoryType: { type: 'STRING' },
+            relDeltaAB: { type: 'INTEGER' },
+            relDeltaBA: { type: 'INTEGER' }
+          },
+          required: ['lines', 'summary']
+        };
+
+        const prompt =
+          buildRealtimeWorldContext([a.id, b.id]) + '\n' +
+          '場所: ' + picked.location + '\n' +
+          '登場キャラ（2人だけ。プレイヤーは不在）:\n' +
+          '・' + a.id + '(' + a.name + '): ' + a.shortDesc + ' / いま:' + (lsA.currentAction || '') + ' / 相手への親密度' + relAB.親密度 + ' ライバル' + relAB.ライバル意識 + '\n' +
+          '・' + b.id + '(' + b.name + '): ' + b.shortDesc + ' / いま:' + (lsB.currentAction || '') + ' / 相手への親密度' + relBA.親密度 + ' ライバル' + relBA.ライバル意識 + '\n\n' +
+          '口調ガイド:\n' +
+          '・ずんだもん:一人称ボク・語尾「〜のだ」 / あんこもん:一人称あんこもん・語尾「〜もん」 / イタコ:一人称わたくし・語尾「〜ですわ」 / ずん子:一人称私・柔らかいタメ口 / きりたん:一人称私・丁寧語＋毒舌 / めたん:一人称わたくし・お嬢様中二病「〜わよ」 / うさぎ:助詞カット&語尾「です」絶対禁止。\n' +
+          '2人の自然な掛け合いを4〜5発言（各45字以内・簡単なト書き（）込み可）で生成せよ。relDeltaAB/BAは-4〜+4の整数（関係変化）。memoryNoteは思い出に残る出来事があれば30字以内で記載（なければ空文字）。memoryTypeは char/promise/fight/reconcile/special のいずれか。';
+
+        const raw = await callGeminiAPI(
+          [{ role: 'user', parts: [{ text: prompt }] }],
+          'ずんずんPJのキャラ同士の日常自発会話シミュレーター。JSONのみ出力。',
+          schema,
+          'char_auto_chat',
+          'gemini-3.8-flash'
+        );
+        const parsed = JSON.parse(raw);
+        const validLines = Array.isArray(parsed.lines)
+          ? parsed.lines.filter(l => (l.speakerId === a.id || l.speakerId === b.id) && l.text)
+          : [];
+
+        if (validLines.length) {
+          const dObj = getWorldDateObj();
+          const stamp = (dObj.getMonth() + 1) + '/' + dObj.getDate() + ' ' + formatWorldTimeShort();
+          state.autoChatLogs.unshift({
+            id: 'ac_' + Date.now(),
+            time: stamp,
+            location: picked.location,
+            members: [a.id, b.id],
+            lines: validLines,
+            summary: (parsed.summary || '').trim()
+          });
+          if (state.autoChatLogs.length > 30) state.autoChatLogs = state.autoChatLogs.slice(0, 30);
+
+          const dAB = typeof parsed.relDeltaAB === 'number' ? parsed.relDeltaAB : 2;
+          const dBA = typeof parsed.relDeltaBA === 'number' ? parsed.relDeltaBA : 2;
+          adjustRelation(a.id, b.id, { 親密度: dAB, 安心感: dAB > 0 ? 1 : -1 });
+          adjustRelation(b.id, a.id, { 親密度: dBA, 安心感: dBA > 0 ? 1 : -1 });
+
+          if (parsed.memoryNote && parsed.memoryNote.trim()) {
+            const mType = parsed.memoryType || 'char';
+            addCharMemory(a.id, mType, parsed.memoryNote.trim(), 2, [b.id]);
+            addCharMemory(b.id, mType, parsed.memoryNote.trim(), 2, [a.id]);
+          }
+          addLifeLog(a.id, '【自発会話】' + a.name + 'と' + b.name + '：' + (parsed.summary || '楽しそうに話していた'), picked.location);
+          saveState();
+          if (uiState.activeTab === 'life') renderLifeTab();
+          if (isManual) showToast(a.name + 'と' + b.name + 'の会話を覗き見しました');
+        }
+      } catch (e) {
+        if (isManual) showToast('自発会話の取得に失敗しました');
+      } finally {
+        uiState.isGeneratingAutoChat = false;
+        if (btn) { btn.disabled = false; btn.textContent = '✨ 今すぐ覗く'; }
+      }
+    }
+
     // 現在の対人パラメータから「今当てはまる態度だけ」を1行に要約（大幅トークン節約）
     function summarizeRelationshipBehavior(ds) {
       const aff = Math.round(((ds.好感度 || 50) + (ds.親密度 || 50)) / 2);
@@ -2194,9 +2917,10 @@
       '・場面把握: 会話の流れで外出・退室したキャラは戻ってくるまで発言させない。\n' +
       '・能動的進行: ユーザー任せにせず、キャラ側から自由に大きなアクションや遊び・騒動を起こして物語を進めること。\n' +
       '・設定訂正: ユーザー入力に `｛...｝` がある場合、それは設定訂正指示。物語を壊さず即座に従うこと。\n' +
-      '・状態更新タグ: 変化があったキャラのみ、返答の最終行に `[STAT: charId 項目±値 ...]` を追記（例:`[STAT: zundamon 喜び+10 空腹-15]`）。変化なければ不要。';
+      '・状態更新タグ: 変化があったキャラのみ、返答の最終行に `[STAT: charId 項目±値 ...]` を追記（例:`[STAT: zundamon 喜び+10 空腹-15]`）。変化なければ不要。\n' +
+      '・記憶/関係タグ(任意): 重要な約束や出来事があった時のみ `[MEM: charId player|char|promise|fight|reconcile|special 1-3 出来事30字以内]`、キャラ同士の関係が動いた時のみ `[REL: fromId->toId 項目±値]` を最終行に追記。';
 
-    // AI出力の末尾タグ [STAT:...] と [ABUSE:1] と [FORM:...] を解析して反映
+    // AI出力の末尾タグ [STAT:...] と [FORM:...] と [REL:...] と [MEM:...] 等を解析して反映
     function applyStatTagsFromText(text, room) {
       if (!text || !room) return 0;
       ensureRoomCharStats(room);
@@ -2236,6 +2960,38 @@
         }
       }
 
+      // 2.5 [REL: fromId->toId 項目±値] の反映（小幅変化に制限）
+      const relRegex = /\[REL:\s*([a-z]+)\s*->\s*([a-z]+)\s+([^\]]+)\]/gi;
+      let rMatch;
+      while ((rMatch = relRegex.exec(text)) !== null) {
+        const fromId = rMatch[1].toLowerCase();
+        const toId = rMatch[2].toLowerCase();
+        const updatesStr = rMatch[3];
+        const deltas = {};
+        const pairRegex = /([^\s+\-]+)\s*([+-]\d+)/g;
+        let pMatch;
+        while ((pMatch = pairRegex.exec(updatesStr)) !== null) {
+          const key = pMatch[1].trim();
+          const delta = parseInt(pMatch[2], 10);
+          if (!isNaN(delta)) deltas[key] = delta;
+        }
+        if (adjustRelation(fromId, toId, deltas)) changed = true;
+      }
+
+      // 2.6 [MEM: charId 種別 重要度 出来事] の反映（個別記憶へ追加APIゼロで保存）
+      const memRegex = /\[MEM:\s*([a-z]+)\s+([a-z]+)\s+([1-3])\s+([^\]]+)\]/gi;
+      let mMatch;
+      while ((mMatch = memRegex.exec(text)) !== null) {
+        const cId = mMatch[1].toLowerCase();
+        const mType = mMatch[2].toLowerCase();
+        const imp = parseInt(mMatch[3], 10) || 2;
+        const mText = mMatch[4].trim();
+        if (getChar(cId) && mText) {
+          const otherIds = getRoomMemberChars(room).map(c => c.id).filter(id => id !== cId);
+          if (addCharMemory(cId, mType, mText, imp, otherIds)) changed = true;
+        }
+      }
+
       // 3. [ABUSE:1] の反映
       if (state.settings && state.settings.abuseLimitEnabled) {
         if (/\[ABUSE:\s*1\]/i.test(text)) {
@@ -2269,13 +3025,15 @@
       return abuseTriggeredLevel;
     }
 
-    // 表示用に隠しタグ [STAT:...] / [ABUSE:...] / [FORM:...] を完全除去
+    // 表示用に隠しタグ [STAT:...] / [ABUSE:...] / [FORM:...] / [REL:...] / [MEM:...] を完全除去
     function stripHiddenStatTags(text) {
       if (!text) return '';
       return String(text)
         .replace(/\[STAT:[^\]]*\]/gi, '')
         .replace(/\[ABUSE:[^\]]*\]/gi, '')
         .replace(/\[FORM:[^\]]*\]/gi, '')
+        .replace(/\[REL:[^\]]*\]/gi, '')
+        .replace(/\[MEM:[^\]]*\]/gi, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
     }
@@ -3664,6 +4422,8 @@
         return ls ? ('・' + c.name + ': ' + ls.location + 'で「' + ls.currentAction + '」') : '';
       }).filter(Boolean).join('\n');
       const dynamicStates = members.map(c => '・' + c.name + ': ' + buildCharParamsPromptBlock(c, room)).join('\n');
+      const relationsBlock = buildRelationsSummaryForRoom(memberIds);
+      const relevantMemoriesBlock = searchRelevantMemoriesForRoom(room, memberIds);
       const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ(最優先)】' + room.memory.trim() : '';
       const summaryBlock = room.historySummary && room.historySummary.trim() ? '\n【これまでのあらすじ(要約)】' + room.historySummary.trim() : '';
       const abuseBlock = buildAbuseRuleForRoom(room);
@@ -3680,6 +4440,8 @@
         buildRealtimeWorldContext(memberIds) + '\n' +
         (lifeLines ? '【直前までの生活】\n' + lifeLines + '\n' : '') +
         (fairyFormBlock ? fairyFormBlock + '\n' : '') +
+        (relationsBlock ? relationsBlock + '\n' : '') +
+        (relevantMemoriesBlock ? relevantMemoriesBlock + '\n' : '') +
         '【現在のパラメータ】\n' + dynamicStates +
         memoryBlock +
         summaryBlock +
