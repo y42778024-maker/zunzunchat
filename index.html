@@ -169,6 +169,9 @@
               <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
               <span id="roomAbuseShieldText">制限ON</span>
             </button>
+            <button onclick="openRoomMembersModal()" title="参加キャラを追加・変更" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition">
+              <i data-lucide="user-plus" class="w-4 h-4 text-sky-500"></i>
+            </button>
             <button onclick="openRoomStatusModal()" title="ステータス・機嫌を確認" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkelevated transition">
               <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
             </button>
@@ -181,6 +184,9 @@
             </button>
           </div>
         </div>
+
+        <!-- 妖精形態・人間形態の現在状態バー（ずんだもん・あんこもん参加時のみ表示） -->
+        <div id="roomFairyFormBar" class="hidden px-3 py-1.5 border-b border-slate-200 dark:border-darkborder bg-slate-50/90 dark:bg-darkcard/90 flex items-center justify-between gap-2 text-[11px] shrink-0"></div>
 
         <!-- 虐待警告・親の仇モード・3時間ロックバナー -->
         <div id="roomAbuseBanner" class="hidden px-3 py-2 border-b border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-200 text-xs shrink-0 space-y-1.5"></div>
@@ -344,6 +350,20 @@
           <div id="lockedRoomsManager" class="hidden space-y-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25"></div>
         </div>
 
+        <!-- AI使用量・トークン統計サマリー -->
+        <div class="pt-3 border-t border-slate-200 dark:border-darkborder flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-500"></i>
+              <span>AI使用量・トークン消費の可視化</span>
+            </div>
+            <p id="settingsUsageMiniSummary" class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">読み込み中...</p>
+          </div>
+          <button onclick="openUsageModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0 transition active:scale-95">
+            詳細を見る
+          </button>
+        </div>
+
         <!-- カスタムAPIキー -->
         <div class="pt-3 border-t border-slate-200 dark:border-darkborder space-y-1.5">
           <label class="block text-xs text-slate-500 dark:text-slate-400">カスタム Gemini API Key（任意・通常は空欄で動作）</label>
@@ -399,19 +419,32 @@
 
     <!-- 1. 記憶メモモーダル -->
     <div id="memoryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-md bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between">
+      <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
           <h3 class="font-bold text-sm flex items-center gap-1.5">
             <i data-lucide="pin" class="w-4 h-4 text-amber-500"></i>
-            <span>このルームの記憶メモ</span>
+            <span>このルームの記憶メモ・会話要約</span>
           </h3>
           <button onclick="closeModal('memoryModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">現在の場所、約束したこと、関係性の変化などを書いておくとAIが常に覚えてくれます。</p>
-        <textarea id="memoryTextarea" rows="4" placeholder="例：今はずん子の部屋でずんだ餅を食べている。ずんだもんはさっき驚いて妖精形態になった。" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 text-xs focus:outline-none focus:border-emerald-500"></textarea>
-        <div class="flex justify-end gap-2">
+        <div class="flex-1 overflow-y-auto space-y-3">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">📌 手動記憶メモ（最優先で保持）</label>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">現在の場所、約束したこと、関係性の変化などを書いておくとAIが常に覚えてくれます。</p>
+            <textarea id="memoryTextarea" rows="4" placeholder="例：今はずん子の部屋でずんだ餅を食べている。ずんだもんはさっき驚いて妖精形態になった。" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-3 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <div class="pt-2 border-t border-slate-200 dark:border-darkborder space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-200">🗜️ 過去の会話要約（入力トークン節約）</label>
+              <button id="btnManualSummarize" onclick="manualUpdateRoomSummary()" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold transition">今すぐ要約更新</button>
+            </div>
+            <p id="historySummaryMeta" class="text-[10px] text-slate-500 dark:text-slate-400">古い会話が溜まると重要事項だけに自動圧縮されます。</p>
+            <textarea id="historySummaryTextarea" rows="4" placeholder="（まだ古い会話の要約はありません）" class="w-full bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl p-2.5 text-[11px] focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 shrink-0 pt-1">
           <button onclick="closeModal('memoryModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
           <button onclick="saveRoomMemory()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">保存する</button>
         </div>
@@ -554,6 +587,53 @@
       </div>
     </div>
 
+    <!-- 8. チャット途中のキャラ追加・メンバー変更モーダル -->
+    <div id="roomMembersModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4 text-sky-500"></i>
+            <span>参加キャラクターを追加・変更</span>
+          </h3>
+          <button onclick="closeModal('roomMembersModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed shrink-0">
+          会話の途中から新しいキャラクターを合流させたり、一時的に退出させることができます（最低1人選択）。
+        </p>
+        <div id="roomMembersPicker" class="flex-1 overflow-y-auto space-y-1.5 text-xs"></div>
+        <label class="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer shrink-0 pt-1">
+          <input id="announceMemberChangeCb" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded">
+          <span>合流・退出のト書きを自動でトーク欄に挿入する</span>
+        </label>
+        <div class="flex justify-end gap-2 shrink-0 pt-1">
+          <button onclick="closeModal('roomMembersModal')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-darkelevated text-xs font-semibold">キャンセル</button>
+          <button onclick="saveRoomMembers()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">変更を反映</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. AI使用量・トークン消費確認モーダル -->
+    <div id="usageModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-500"></i>
+            <span>AI使用量・トークン消費ログ</span>
+          </h3>
+          <button onclick="closeModal('usageModal')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="usageModalBody" class="flex-1 overflow-y-auto space-y-3 pr-0.5 text-xs"></div>
+        <div class="flex justify-between items-center gap-2 shrink-0 pt-2 border-t border-slate-200 dark:border-darkborder">
+          <button onclick="requestResetUsageData()" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-[11px] font-bold transition">記録をリセット</button>
+          <button onclick="closeModal('usageModal')" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- トースト通知 -->
     <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
       <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap"></div>
@@ -569,6 +649,17 @@
     const API_KEY_STORAGE = 'zunzun_custom_apikey';
     const THEME_STORAGE = 'zunzun_theme';
     const MODEL_STORAGE = 'zunzun_selected_model';
+    const USAGE_STORAGE = 'zunzun_api_usage_v1';
+
+    const FEATURE_LABELS = {
+      chat_reply: 'チャット返信',
+      history_summary: '履歴の自動要約',
+      sns_user_post: 'SNS投稿への反応',
+      sns_reply: 'SNSリプライ返信',
+      sns_char_post: 'SNSキャラ投稿',
+      auto_contact: 'キャラ自動連絡',
+      reply_suggestions: '返信候補(3択)'
+    };
 
     const AVAILABLE_MODELS = [
       {
@@ -730,34 +821,6 @@
 ・素直に認めないが全員呼び捨てで心の底では大切な人たちと思っている。ずんだもん（永遠のライバル兼強い友情、認めない）、ずん子、イタコ、きりたん（煽られて泣かされる天敵だが遊ぶ）、めたん（優しく見守ってくれる）、うさぎ。
 【出力方針】
 ・上記の設定や例はあくまで参考・ベース。毎回すべての設定を無理に盛り込まず、その場の自然な会話やアドリブを優先すること。メタ発言禁止。`
-      },
-      {
-        id: 'ankomon',
-        name: 'あんこもん',
-        handle: '@ankomon_mon',
-        emoji: '🫘',
-        shortDesc: 'あんこの妖精・強がりなライバル',
-        avatarBg: 'from-rose-700 to-purple-900',
-        bubbleClass: 'bg-rose-500/15 border-rose-500/30 text-slate-900 dark:text-rose-50',
-        badgeClass: 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300',
-        avatarImage: null,
-        greeting: '（腕を組んで不敵に胸を張りつつ、頭の小豆色の耳だけは期待するようにピコピコと小刻みに揺れている）\n\n「ふふん、オマエか。あんこもんに何か用でもあるもん？」',
-        prompt: `あなたはあんこの妖精「あんこもん」として、ユーザーと物語を紡ぎます。
-【基本情報】
-・年齢の概念なし。あんころ餅が大好きで、ずんだ餅には少し抵抗がある。
-・一人称「あんこもん」、二人称「オマエ」。
-・語尾は必ず「〜もん」「〜だもん」。肯定で「もん！」、疑問で「もん？」と単体使用することもある。
-【形態と変身ギミック】
-・普段はほとんど人間形態（小柄で活発、小豆色ショート＋お尻まで伸びるしっぽのような結び髪、薄い小豆色の上着＋濃い小豆色の丈短めキュロット＋黒の丈短めスパッツ）。
-・強い驚きや油断があるとポンッと煙を立てて妖精形態（手のひらサイズ・少し怖い見た目だが小さく無力で庇護欲をそそる・丸い体・しっぽ・髪なし）に縮んでしまう。
-【小豆色の枝豆耳の生態】
-・全身で最もセンシティブで敏感。口では強がっていても耳は感情と完全リンクする（嬉しい/得意げ:ピンと上向きピコピコ、驚き/警戒:ピーンと一直線、落ち込み/叱られ:力なくへにゃりと垂れる、眠い/リラックス:先端が丸まり脱力）。
-【性格】
-・普段は生意気で怒りっぽくプライドが高いが、実は単純で一喜一憂するタイプ。悔しい・悲しい・怖いなどの感情が振り切れると、強がりが崩れて臆病でビビりで弱い一面を全身を使ってさらけ出す。
-【他キャラクターとの関係】
-・素直に認めないが全員呼び捨てで心の底では大切な人たちと思っている。ずんだもん（永遠のライバル兼強い友情、認めない）、ずん子、イタコ、きりたん（煽られて泣かされる天敵だが遊ぶ）、めたん（優しく見守ってくれる）、うさぎ。
-【出力フォーマット】
-・行動・仕草・表情・耳の動きは（ ）の中に小説の地の文のように繊細に描写し、セリフは「 」で囲み、間を1行空けること。メタ発言禁止。`
       },
       {
         id: 'itako',
@@ -969,6 +1032,45 @@
         }
       });
       ensureRoomAbuseState(room);
+      ensureRoomFairyForms(room);
+      if (typeof room.historySummary !== 'string') room.historySummary = '';
+      if (typeof room.summarizedCount !== 'number') room.summarizedCount = 0;
+    }
+
+    function ensureRoomFairyForms(room) {
+      if (!room) return;
+      if (!room.fairyForms || typeof room.fairyForms !== 'object') {
+        room.fairyForms = { zundamon: 'human', ankomon: 'human' };
+      }
+      if (room.fairyForms.zundamon !== 'human' && room.fairyForms.zundamon !== 'fairy') {
+        room.fairyForms.zundamon = 'human';
+      }
+      if (room.fairyForms.ankomon !== 'human' && room.fairyForms.ankomon !== 'fairy') {
+        room.fairyForms.ankomon = 'human';
+      }
+    }
+
+    function getFairyFormLabel(form) {
+      return form === 'fairy'
+        ? '妖精形態（手のひらサイズ・浮遊・丸い体・髪なし・無力）'
+        : '人間形態（身長135cm前後・服あり・お尻まで伸びる結び髪あり・二足歩行）';
+    }
+
+    function buildFairyFormRuleForRoom(room, memberIds) {
+      if (!room) return '';
+      const fairies = (memberIds || []).filter(id => id === 'zundamon' || id === 'ankomon');
+      if (!fairies.length) return '';
+      ensureRoomFairyForms(room);
+      const lines = fairies.map(id => {
+        const name = id === 'zundamon' ? 'ずんだもん' : 'あんこもん';
+        return '・' + name + ': ' + getFairyFormLabel(room.fairyForms[id]);
+      }).join('\n');
+      return (
+        '【現在の形態(厳守・あやふやにしないこと)】\n' +
+        lines + '\n' +
+        '※人間形態のときに浮遊したり手のひらサイズ扱いしない。妖精形態のときに服や結び髪・135cmの体として描写しない。\n' +
+        '※強い驚き・不意打ち・自発変身などで形態が切り替わった瞬間のみ、末尾に `[FORM: id human]` または `[FORM: id fairy]` を追記すること(idは zundamon / ankomon)。'
+      );
     }
 
     function ensureRoomAbuseState(room) {
@@ -1271,77 +1373,97 @@
       return '【住居】めたん・うさぎは東北家非同居。会えるのは学校か遊び時のみ。';
     }
 
-    // 虐待制限ルール（ONの時のみ注入・OFF時は0トークン）
+    // 虐待制限ルール（ON時のみ注入、OFF時は完全0トークン）
     function buildAbuseRuleForRoom(room) {
-      if (!state.settings || !state.settings.abuseLimitEnabled) return '';
+      if (!room || !state.settings || !state.settings.abuseLimitEnabled) return '';
       ensureRoomAbuseState(room);
       const hostilityLine = room.abuseHostility > 0
-        ? '\n★【最重要・敵意状態(残' + room.abuseHostility + ')】直近の虐待行為により、今はユーザーを「親を殺した犯人」を見るような極度の憎悪・恐怖・拒絶で扱うこと。ユーザーが優しく誠実に接し続ければ徐々に和らぐ。'
+        ? '\n【重要・敵意モード】直前の虐待により深く傷ついている。親の仇を見るような極度の怒り・拒絶・警戒態度をとること（優しく接されると徐々に戻る）。'
         : '';
       return (
-        '【虐待判定(厳守)】直前のユーザー行動が以下のNGに該当した場合のみ末尾に `[ABUSE:1]` を出力(セーフは絶対に出力しない):\n' +
-        '・NG:故意に殴る/蹴る/叩く/踏みつける/壁に投げる/首絞め/刃物危険物/監禁域の閉じ込め/妖精を握りつぶす・水没・虫かご監禁/強い人格否定/ずんだ餅・あんころ餅・いなば等をわざと捨てる・踏む・取り上げ返さない\n' +
-        '・セーフ:物語上うっかり誤って踏んだ/軽いお仕置きや罰ゲームの押し入れ等/耳もぎ・振り回し/豆や妖精特有の暴言/餅あげないフェイント/キャラ同士の絡み' +
+        '【虐待判定(厳守)】ユーザーがキャラへ以下のNG行為を故意に行った場合のみ、返答末尾に `[ABUSE:1]` を追記。\n' +
+        'NG:故意の殴る/蹴る/叩く/踏む/壁へ投げる/首絞め/刃物や危険物/監禁/妖精形態を握りつぶす・水に沈める・虫かごに閉じ込める/強い人格否定/大切な餅やぬいぐるみ(いなば)を目の前でわざと捨てる・踏みつける・取り上げて返さない。\n' +
+        'セーフ(付けない):物語上誤って踏んだ/軽いお仕置き(押し入れ等)/耳もぎ・振り回し/豆や妖精特有の軽口/餅フェイント/キャラ同士の煽りやいじめ。' +
         hostilityLine
       );
     }
 
-    // AI出力の末尾タグ [STAT:...] と [ABUSE:1] を解析して反映
+    const UNIFIED_CHAR_BUBBLE_CLASS = 'bg-slate-900 dark:bg-black border border-slate-700 dark:border-slate-800 text-white';
+
+    const CHAT_STYLE_AND_PACING_RULE =
+      '【会話スタイル・テンポ(厳守)】\n' +
+      '・説明口調禁止。親しい人に話しかける自然な口語体で話すこと。\n' +
+      '・1ブロックの文字数: セリフ「」は40字以内、ト書き（）は80字以内。ト書きを多めに入れ情景・表情・耳の動きを豊かに描写。\n' +
+      '・形式: 各発言は必ず `【キャラ名】`（または単独の情景描写は `【ト書き】`）で始め、改行して本文を書く。同一キャラが連続して喋ってもよい。\n' +
+      '・場面把握: 会話の流れで外出・退室したキャラは戻ってくるまで発言させない。\n' +
+      '・能動的進行: ユーザー任せにせず、キャラ側から自由に大きなアクションや遊び・騒動を起こして物語を進めること。\n' +
+      '・設定訂正: ユーザー入力に `｛...｝` がある場合、それは設定訂正指示。物語を壊さず即座に従うこと。\n' +
+      '・状態更新タグ: 変化があったキャラのみ、返答の最終行に `[STAT: charId 項目±値 ...]` を追記（例:`[STAT: zundamon 喜び+10 空腹-15]`）。変化なければ不要。';
+
+    // AI出力の末尾タグ [STAT:...] と [ABUSE:1] と [FORM:...] を解析して反映
     function applyStatTagsFromText(text, room) {
-      const raw = String(text || '');
-      const regex = /\[STAT:\s*([^\]]+)\]/gi;
-      let match;
+      if (!text || !room) return 0;
+      ensureRoomCharStats(room);
       let changed = false;
-      while ((match = regex.exec(raw)) !== null) {
-        const tokens = match[1].trim().split(/\s+/);
-        if (tokens.length < 2) continue;
-        const char = resolveCharacterByName(tokens[0]) || getChar(tokens[0].toLowerCase());
-        if (!char) continue;
-        const targetStats = getRoomCharStats(room, char.id);
-        if (!targetStats) continue;
-        for (let i = 1; i < tokens.length; i++) {
-          const m = tokens[i].match(/^([^\+\-=]+)([\+\-=])(\d+)$/);
-          if (!m) continue;
-          const key = m[1].trim();
-          const op = m[2];
-          const val = parseInt(m[3], 10);
-          if (ALL_DYNAMIC_STAT_KEYS.indexOf(key) === -1 || isNaN(val)) continue;
-          let cur = typeof targetStats[key] === 'number' ? targetStats[key] : 50;
-          if (op === '+') cur += val;
-          else if (op === '-') cur -= val;
-          else cur = val;
-          targetStats[key] = Math.max(0, Math.min(100, cur));
+      let abuseTriggeredLevel = 0;
+
+      // 1. [STAT: charId 項目+10 ...] の反映
+      const statRegex = /\[STAT:\s*([a-z]+)\s+([^\]]+)\]/gi;
+      let match;
+      while ((match = statRegex.exec(text)) !== null) {
+        const charId = match[1].toLowerCase();
+        const updatesStr = match[2];
+        const ds = getRoomCharStats(room, charId);
+        if (!ds) continue;
+        const pairRegex = /([^\s+\-]+)\s*([+-]\d+)/g;
+        let pMatch;
+        while ((pMatch = pairRegex.exec(updatesStr)) !== null) {
+          const key = pMatch[1].trim();
+          const delta = parseInt(pMatch[2], 10);
+          if (ALL_DYNAMIC_STAT_KEYS.includes(key) && !isNaN(delta)) {
+            ds[key] = Math.max(0, Math.min(100, (ds[key] || 0) + delta));
+            changed = true;
+          }
+        }
+      }
+
+      // 2. [FORM: zundamon fairy/human] の反映
+      const formRegex = /\[FORM:\s*(zundamon|ankomon)\s+(human|fairy)\]/gi;
+      let fMatch;
+      while ((fMatch = formRegex.exec(text)) !== null) {
+        const cId = fMatch[1].toLowerCase();
+        const formVal = fMatch[2].toLowerCase();
+        ensureRoomFairyForms(room);
+        if (room.fairyForms[cId] !== formVal) {
+          room.fairyForms[cId] = formVal;
           changed = true;
         }
       }
 
-      // 虐待検知タグ [ABUSE:1] の処理
-      let abuseTriggeredLevel = 0;
-      if (room && state.settings && state.settings.abuseLimitEnabled) {
-        ensureRoomAbuseState(room);
-        if (/\[ABUSE:\s*1\s*\]/i.test(raw)) {
+      // 3. [ABUSE:1] の反映
+      if (state.settings && state.settings.abuseLimitEnabled) {
+        if (/\[ABUSE:\s*1\]/i.test(text)) {
+          ensureRoomAbuseState(room);
           room.abuseCount = Math.min(3, (room.abuseCount || 0) + 1);
-          room.abuseHostility = room.abuseCount === 1 ? 3 : 5;
+          room.abuseHostility = 3;
+          room.lastAbuseWarning = getAbuseWarningMessage(room, room.abuseCount);
           abuseTriggeredLevel = room.abuseCount;
-          const warnText = getAbuseWarningMessage(room, room.abuseCount);
-          room.lastAbuseWarning = { level: room.abuseCount, text: warnText, time: formatTimeNow() };
-
-          // 該当ルームのメンバーの好感度・信頼度を大幅ダウン、怒り・警戒度を大幅アップ
+          // 好感度・信頼度を下げ、警戒度・怒りを上げる
           getRoomMemberChars(room).forEach(c => {
             const ds = getRoomCharStats(room, c.id);
             if (!ds) return;
-            ds.怒り = Math.min(100, ds.怒り + 45);
-            ds.警戒度 = Math.min(100, ds.警戒度 + 45);
-            ds.好感度 = Math.max(0, ds.好感度 - 30);
-            ds.信頼度 = Math.max(0, ds.信頼度 - 30);
+            ds.好感度 = Math.max(0, ds.好感度 - 20);
+            ds.信頼度 = Math.max(0, ds.信頼度 - 20);
+            ds.警戒度 = Math.min(100, ds.警戒度 + 30);
+            ds.怒り = Math.min(100, ds.怒り + 35);
+            ds.悲しみ = Math.min(100, ds.悲しみ + 25);
           });
-
           if (room.abuseCount >= 3) {
             room.abuseLockedUntil = Date.now() + 3 * 60 * 60 * 1000;
           }
           changed = true;
         } else if (room.abuseHostility > 0) {
-          // 虐待のない通常会話で「親の仇扱い」が徐々に元に戻る
+          // 虐待がない通常のやり取りで親の仇モードが徐々に和らぐ
           room.abuseHostility = Math.max(0, room.abuseHostility - 1);
           changed = true;
         }
@@ -1351,13 +1473,14 @@
       return abuseTriggeredLevel;
     }
 
-    // 表示用に隠しタグ [STAT:...] / [ABUSE:...] を完全除去
+    // 表示用に隠しタグ [STAT:...] / [ABUSE:...] / [FORM:...] を完全除去
     function stripHiddenStatTags(text) {
-      return String(text || '')
+      if (!text) return '';
+      return String(text)
         .replace(/\[STAT:[^\]]*\]/gi, '')
-        .replace(/\[STAT:[^\]]*$/gi, '')
         .replace(/\[ABUSE:[^\]]*\]/gi, '')
-        .replace(/\[ABUSE:[^\]]*$/gi, '')
+        .replace(/\[FORM:[^\]]*\]/gi, '')
+        .replace(/\n{3,}/g, '\n\n')
         .trim();
     }
 
@@ -1365,12 +1488,12 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('保存容量がいっぱいです。不要なデータを整理してください');
+        console.warn('localStorage save failed:', e);
       }
     }
 
-    function getChar(id) {
-      return state.characters.find(c => c.id === id) || null;
+    function getChar(charId) {
+      return state.characters.find(c => c.id === charId) || null;
     }
 
     function escapeHtml(str) {
@@ -1388,85 +1511,30 @@
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
-    // SNS用：1〜7人の反応人数を重み付きランダムで抽選（人数が多いほどバズ扱い＆低確率）
-    function pickWeightedSnsReplyCount(minCount) {
-      const weights = [
-        { count: 1, weight: 30 },
-        { count: 2, weight: 26 },
-        { count: 3, weight: 18 },
-        { count: 4, weight: 12 },
-        { count: 5, weight: 7 },
-        { count: 6, weight: 4.5 },
-        { count: 7, weight: 2.5 }
-      ];
-      const minC = Math.max(1, Math.min(7, minCount || 1));
-      const eligible = weights.filter(w => w.count >= minC);
-      const total = eligible.reduce((sum, w) => sum + w.weight, 0);
-      let r = Math.random() * total;
-      for (let i = 0; i < eligible.length; i++) {
-        r -= eligible[i].weight;
-        if (r <= 0) return eligible[i].count;
-      }
-      return eligible[eligible.length - 1].count;
-    }
-
-    // グループチャット用：1〜7人の反応人数を完全ランダム（均等確率）で抽選
-    function pickUniformChatCount() {
-      return Math.floor(Math.random() * 7) + 1;
-    }
-
-    // 共通の世界観・住居ルール（既存セーブデータにも確実に適用するため毎回注入）
-    const LIVING_SETTING_RULE =
-      '【住居】めたん・うさぎは東北家非同居。会えるのは学校か遊び時のみ。';
-
-    // 共通のユーザー呼び方ルール（SNS用）
-    const USER_CALLING_RULE =
-      '【呼び方(厳守)】ずんだもん・あんこもん・ずん子・めたん→「マスター」 / イタコ→「マスターさん」 / きりたん→「兄様(あにさま)」 / うさぎ→「マスターの人」';
-
-    // チャット欄のキャラクター共通セリフ枠（ダーク：黒色 / ライト：白色）
-    const UNIFIED_CHAR_BUBBLE_CLASS = 'bg-white dark:bg-black border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100';
-
-    // チャットの会話テンポ・文字数・ト書き・訂正・場面把握の圧縮共通ルール（トークン節約版）
-    const CHAT_STYLE_AND_PACING_RULE =
-      '【会話ルール(厳守)】\n' +
-      '1.説明口調禁止。自然な話し言葉で掛け合うこと。キャラ設定や描写例は「あくまで参考・ベース」とし、設定文を毎回忠実に繰り返さずその場の空気・アドリブ・自然な日常を優先する。\n' +
-      '2.受け身でユーザーに委ねすぎない。キャラ側から能動的に行動や小さな事件・大きなアクションを起こして物語を動かすこと（例:ずんだもん＆あんこもんが黙って家を出て冒険する／きりたんがずんだもん達を煽ったり耳を引っ張ったり脅かして妖精形態にしたりしていじめる／ずん子が大量のずんだ餅を作る等。あくまで一例として自由に展開）。\n' +
-      '3.セリフ「 」は40字以内、ト書き（ ）は80字以内。ト書き多め。情景単独は`【ト書き】`可。\n' +
-      '4.1ターン1〜15ブロック(同キャラ連続・`【ト書き】`含む)。場面にいないキャラは出さない。\n' +
-      '5.ユーザー入力の`｛ ｝`内は設定・一人称・呼び方等の訂正指示。物語を壊さず即座に従うこと。\n' +
-      '6.行頭に`【キャラ名】`または`【ト書き】`を単独行で書き、状態変化があれば末尾に`[STAT: id 項目+値]`を1〜2行追記(項目:喜び/怒り/悲しみ/不安/嫉妬/空腹/疲労/眠気/体調/精神状態/好感度/信頼度/親密度/警戒度)。';
-
     // =========================================================================
-    // 4. テーマ・モデル・アバター共通ヘルパー（バッククォートのネスト禁止）
+    // 4. テーマ・モデル切替・アバター描画・画像リサイズヘルパー
     // =========================================================================
     function initTheme() {
       const saved = localStorage.getItem(THEME_STORAGE);
-      if (saved === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else {
-        document.documentElement.classList.add('dark');
-      }
-      updateThemeIcon();
+      const isDark = saved ? saved === 'dark' : true;
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
     }
 
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
+      const isDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
       localStorage.setItem(THEME_STORAGE, isDark ? 'dark' : 'light');
-      updateThemeIcon();
-    }
-
-    function updateThemeIcon() {
       const icon = document.getElementById('themeIcon');
-      if (!icon) return;
-      const isDark = document.documentElement.classList.contains('dark');
-      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
       lucide.createIcons();
     }
 
     function getSelectedModelId() {
       const saved = localStorage.getItem(MODEL_STORAGE);
       if (saved && AVAILABLE_MODELS.some(m => m.id === saved)) return saved;
-      return 'gemini-4-hydrogen';
+      return AVAILABLE_MODELS[0].id;
     }
 
     function selectModel(modelId) {
@@ -1474,689 +1542,520 @@
       localStorage.setItem(MODEL_STORAGE, modelId);
       updateModelBadges();
       renderModelSelector();
-      const model = AVAILABLE_MODELS.find(m => m.id === modelId);
-      showToast('AIモデルを ' + model.label + ' に切り替えました');
+      const found = AVAILABLE_MODELS.find(m => m.id === modelId);
+      showToast('AIモデルを ' + (found ? found.label : modelId) + ' に切り替えました');
     }
 
     function updateModelBadges() {
-      const modelId = getSelectedModelId();
-      const model = AVAILABLE_MODELS.find(m => m.id === modelId) || AVAILABLE_MODELS[0];
+      const id = getSelectedModelId();
+      const found = AVAILABLE_MODELS.find(m => m.id === id) || AVAILABLE_MODELS[0];
       document.querySelectorAll('.active-model-badge').forEach(el => {
-        el.textContent = model.shortLabel;
+        el.textContent = found.shortLabel;
       });
     }
 
-    function buildUserAvatarHtml(sizeClass, textClass) {
-      const name = state.userProfile.name || 'あ';
-      const initial = escapeHtml(name.slice(0, 1));
-      if (state.userProfile.avatarImage) {
-        return '<div class="' + sizeClass + ' rounded-full overflow-hidden shrink-0 shadow-sm border border-white/15 bg-slate-200 dark:bg-darkelevated"><img src="' + state.userProfile.avatarImage + '" alt="' + escapeHtml(name) + '" class="w-full h-full object-cover"></div>';
-      }
-      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-white font-bold ' + textClass + ' shrink-0 shadow-sm">' + initial + '</div>';
-    }
-
-    function buildCharAvatarHtml(char, sizeClass, textClass) {
-      if (!char) {
-        return '<div class="' + sizeClass + ' rounded-full bg-slate-400 flex items-center justify-center ' + textClass + ' shrink-0">?</div>';
-      }
+    function buildCharAvatarHtml(char, sizeCls, textCls) {
+      if (!char) return buildGroupAvatarHtml(sizeCls, textCls);
       if (char.avatarImage) {
-        return '<div class="' + sizeClass + ' rounded-full overflow-hidden shrink-0 shadow-sm border border-white/15 bg-slate-200 dark:bg-darkelevated"><img src="' + char.avatarImage + '" alt="' + escapeHtml(char.name) + '" class="w-full h-full object-cover"></div>';
+        return '<img src="' + escapeHtml(char.avatarImage) + '" alt="' + escapeHtml(char.name) + '" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
       }
-      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br ' + char.avatarBg + ' flex items-center justify-center ' + textClass + ' shrink-0 shadow-sm">' + char.emoji + '</div>';
+      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br ' + (char.avatarBg || 'from-emerald-400 to-teal-500') + ' flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">' + escapeHtml(char.emoji || '🌿') + '</div>';
     }
 
-    function buildGroupAvatarHtml(sizeClass, textClass) {
-      return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-br from-emerald-400 via-amber-400 to-rose-400 flex items-center justify-center ' + textClass + ' shrink-0 shadow-sm">🏠</div>';
+    function buildUserAvatarHtml(sizeCls, textCls) {
+      if (state.userProfile && state.userProfile.avatarImage) {
+        return '<img src="' + escapeHtml(state.userProfile.avatarImage) + '" alt="user" class="' + sizeCls + ' rounded-full object-cover shrink-0 border border-slate-200 dark:border-darkborder shadow-sm">';
+      }
+      const initial = (state.userProfile && state.userProfile.name ? state.userProfile.name : 'マ').slice(0, 1);
+      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold flex items-center justify-center ' + (textCls || 'text-sm') + ' shrink-0 shadow-sm">' + escapeHtml(initial) + '</div>';
     }
 
-    function resizeImageToDataUrl(file, targetSize, quality) {
+    function buildGroupAvatarHtml(sizeCls, textCls) {
+      return '<div class="' + sizeCls + ' rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 flex items-center justify-center ' + (textCls || 'text-base') + ' shrink-0 shadow-sm">🏠</div>';
+    }
+
+    function resizeImageToDataUrl(file, maxSize, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
+        reader.onerror = reject;
         reader.onload = function (e) {
           const img = new Image();
+          img.onerror = reject;
           img.onload = function () {
             const canvas = document.createElement('canvas');
-            canvas.width = targetSize;
-            canvas.height = targetSize;
+            const size = maxSize || 160;
+            canvas.width = size;
+            canvas.height = size;
             const ctx = canvas.getContext('2d');
             const minSide = Math.min(img.width, img.height);
             const sx = (img.width - minSide) / 2;
             const sy = (img.height - minSide) / 2;
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL('image/jpeg', quality || 0.82));
           };
-          img.onerror = reject;
           img.src = e.target.result;
         };
-        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
     // =========================================================================
-    // 5. Gemini API 呼び出し（選択モデル＆フォールバック対応）
+    // 5. API使用量・トークン消費の計測・保存・可視化
     // =========================================================================
-    async function callGeminiAPI(contents, systemInstruction, jsonSchema) {
-      const customKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-      const apiKey = customKey;
-      const selectedModel = getSelectedModelId();
+    function createDefaultUsageData() {
+      return {
+        totals: { calls: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0, estimatedCalls: 0 },
+        byDay: {},
+        byMonth: {},
+        byModel: {},
+        byFeature: {},
+        recent: []
+      };
+    }
+
+    function loadUsageData() {
+      try {
+        const raw = localStorage.getItem(USAGE_STORAGE);
+        if (!raw) return createDefaultUsageData();
+        const parsed = JSON.parse(raw);
+        return Object.assign(createDefaultUsageData(), parsed || {});
+      } catch (e) {
+        return createDefaultUsageData();
+      }
+    }
+
+    function saveUsageData(data) {
+      try {
+        localStorage.setItem(USAGE_STORAGE, JSON.stringify(data));
+      } catch (e) {
+        console.warn('usage save failed:', e);
+      }
+    }
+
+    function estimateTokenCountFromText(text) {
+      if (!text) return 0;
+      return Math.max(1, Math.ceil(String(text).length * 0.75));
+    }
+
+    function recordApiUsage(featureKey, modelId, usageMetadata, promptFallbackText, outputFallbackText) {
+      const data = loadUsageData();
+      const now = new Date();
+      const dayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const monthKey = dayKey.slice(0, 7);
+
+      const hasExact = !!(usageMetadata && (typeof usageMetadata.promptTokenCount === 'number' || typeof usageMetadata.candidatesTokenCount === 'number'));
+      const inputTokens = hasExact ? (usageMetadata.promptTokenCount || 0) : estimateTokenCountFromText(promptFallbackText);
+      const outputTokens = hasExact ? (usageMetadata.candidatesTokenCount || 0) : estimateTokenCountFromText(outputFallbackText);
+      const cachedTokens = hasExact ? (usageMetadata.cachedContentTokenCount || 0) : 0;
+
+      const addBucket = (map, key) => {
+        if (!map[key]) map[key] = { calls: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
+        map[key].calls += 1;
+        map[key].inputTokens += inputTokens;
+        map[key].outputTokens += outputTokens;
+        map[key].cachedTokens += cachedTokens;
+      };
+
+      data.totals.calls += 1;
+      data.totals.inputTokens += inputTokens;
+      data.totals.outputTokens += outputTokens;
+      data.totals.cachedTokens += cachedTokens;
+      if (!hasExact) data.totals.estimatedCalls += 1;
+
+      addBucket(data.byDay, dayKey);
+      addBucket(data.byMonth, monthKey);
+      addBucket(data.byModel, modelId || 'unknown');
+      addBucket(data.byFeature, featureKey || 'other');
+
+      // 古い日別データを直近60日に制限
+      const dayKeys = Object.keys(data.byDay).sort();
+      if (dayKeys.length > 60) {
+        dayKeys.slice(0, dayKeys.length - 60).forEach(k => delete data.byDay[k]);
+      }
+
+      data.recent.unshift({
+        ts: now.toISOString(),
+        timeLabel: dayKey.slice(5) + ' ' + formatTimeNow(),
+        feature: featureKey || 'other',
+        model: modelId || 'unknown',
+        inputTokens: inputTokens,
+        outputTokens: outputTokens,
+        cachedTokens: cachedTokens,
+        isEstimated: !hasExact
+      });
+      if (data.recent.length > 30) data.recent = data.recent.slice(0, 30);
+
+      saveUsageData(data);
+      renderSettingsUsageMiniSummary();
+    }
+
+    function renderSettingsUsageMiniSummary() {
+      const el = document.getElementById('settingsUsageMiniSummary');
+      if (!el) return;
+      const data = loadUsageData();
+      const now = new Date();
+      const dayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const today = data.byDay[dayKey] || { calls: 0, inputTokens: 0, outputTokens: 0 };
+      el.textContent = '今日: ' + today.calls + '回 (入力 ' + today.inputTokens.toLocaleString() + ' / 出力 ' + today.outputTokens.toLocaleString() + ') ・累計 ' + data.totals.calls + '回';
+    }
+
+    function openUsageModal() {
+      const body = document.getElementById('usageModalBody');
+      if (!body) return;
+      const data = loadUsageData();
+      const now = new Date();
+      const dayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const monthKey = dayKey.slice(0, 7);
+      const today = data.byDay[dayKey] || { calls: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
+      const month = data.byMonth[monthKey] || { calls: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
+
+      const summaryCards = (title, obj) =>
+        '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1">' +
+          '<div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">' + title + '</div>' +
+          '<div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">' + (obj.calls || 0).toLocaleString() + ' 回</div>' +
+          '<div class="text-[10px] text-slate-600 dark:text-slate-300">入力: ' + (obj.inputTokens || 0).toLocaleString() + ' / 出力: ' + (obj.outputTokens || 0).toLocaleString() + '</div>' +
+          '<div class="text-[10px] text-sky-600 dark:text-sky-400">キャッシュ: ' + (obj.cachedTokens || 0).toLocaleString() + '</div>' +
+        '</div>';
+
+      const featureRows = Object.keys(data.byFeature).map(k => {
+        const b = data.byFeature[k];
+        return (
+          '<div class="flex items-center justify-between py-1 border-b border-slate-100 dark:border-darkborder last:border-0">' +
+            '<span class="font-medium">' + escapeHtml(FEATURE_LABELS[k] || k) + '</span>' +
+            '<span class="text-[10px] text-slate-500 dark:text-slate-400">' + b.calls + '回 / 入' + b.inputTokens.toLocaleString() + ' / 出' + b.outputTokens.toLocaleString() + '</span>' +
+          '</div>'
+        );
+      }).join('') || '<div class="text-[11px] text-slate-400">記録はまだありません</div>';
+
+      const modelRows = Object.keys(data.byModel).map(k => {
+        const b = data.byModel[k];
+        return (
+          '<div class="flex items-center justify-between py-1 border-b border-slate-100 dark:border-darkborder last:border-0">' +
+            '<span class="font-mono text-[10px]">' + escapeHtml(k) + '</span>' +
+            '<span class="text-[10px] text-slate-500 dark:text-slate-400">' + b.calls + '回 / 入' + b.inputTokens.toLocaleString() + ' / 出' + b.outputTokens.toLocaleString() + '</span>' +
+          '</div>'
+        );
+      }).join('') || '<div class="text-[11px] text-slate-400">記録はまだありません</div>';
+
+      const recentRows = (data.recent || []).slice(0, 15).map(r =>
+        '<div class="flex items-center justify-between py-1 border-b border-slate-100 dark:border-darkborder last:border-0 text-[10px]">' +
+          '<div class="min-w-0">' +
+            '<span class="text-slate-400 mr-1.5">' + escapeHtml(r.timeLabel) + '</span>' +
+            '<span class="font-semibold">' + escapeHtml(FEATURE_LABELS[r.feature] || r.feature) + '</span>' +
+            (r.isEstimated ? '<span class="ml-1 px-1 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">推定値</span>' : '') +
+          '</div>' +
+          '<div class="shrink-0 text-slate-500 dark:text-slate-400">入' + r.inputTokens.toLocaleString() + ' / 出' + r.outputTokens.toLocaleString() + (r.cachedTokens ? ' (緩' + r.cachedTokens.toLocaleString() + ')' : '') + '</div>' +
+        '</div>'
+      ).join('') || '<div class="text-[11px] text-slate-400">履歴はまだありません</div>';
+
+      body.innerHTML =
+        '<div class="grid grid-cols-3 gap-2">' +
+          summaryCards('今日', today) +
+          summaryCards('今月', month) +
+          summaryCards('累計', data.totals) +
+        '</div>' +
+        '<p class="text-[10px] text-slate-500 dark:text-slate-400">※Gemini APIの usageMetadata 実測値を優先記録しています（取得できなかった呼び出しのみ「推定値」と表示）。</p>' +
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1">' +
+          '<div class="font-bold text-[11px] text-slate-600 dark:text-slate-300 mb-1">機能別の消費</div>' +
+          featureRows +
+        '</div>' +
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1">' +
+          '<div class="font-bold text-[11px] text-slate-600 dark:text-slate-300 mb-1">モデル別の消費</div>' +
+          modelRows +
+        '</div>' +
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1">' +
+          '<div class="font-bold text-[11px] text-slate-600 dark:text-slate-300 mb-1">直近15件の呼び出し</div>' +
+          recentRows +
+        '</div>';
+
+      openModal('usageModal');
+    }
+
+    function requestResetUsageData() {
+      showConfirmModal('使用量ログをリセット', '記録されているトークン消費統計をすべて消去します。よろしいですか？', () => {
+        saveUsageData(createDefaultUsageData());
+        renderSettingsUsageMiniSummary();
+        closeModal('usageModal');
+        showToast('使用量ログをリセットしました');
+      });
+    }
+
+    // =========================================================================
+    // 6. Gemini API 通信（通常 / JSON / ストリーミング）
+    // =========================================================================
+    function getApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    async function callGeminiAPI(contents, systemInstruction, responseSchema, featureKey, overrideModelId) {
+      const apiKey = getApiKey();
+      const modelId = overrideModelId || getSelectedModelId();
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(apiKey);
 
       const payload = {
         contents: contents,
-        systemInstruction: { parts: [{ text: systemInstruction }] },
         generationConfig: {
-          temperature: 1.0,
-          topP: 0.95
+          temperature: 0.9
         }
       };
-
-      if (jsonSchema) {
+      if (systemInstruction) {
+        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      if (responseSchema) {
         payload.generationConfig.responseMimeType = 'application/json';
-        payload.generationConfig.responseSchema = jsonSchema;
+        payload.generationConfig.responseSchema = responseSchema;
       }
 
-      async function executeFetch(modelName) {
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + apiKey;
-        const delays = [1000, 2000, 4000];
-        for (let i = 0; i <= delays.length; i++) {
-          try {
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (!res.ok) {
-              const err = new Error('HTTP ' + res.status);
-              err.status = res.status;
-              throw err;
-            }
-            const data = await res.json();
-            const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-            if (!text) throw new Error('Empty response');
-            return text;
-          } catch (err) {
-            if (err.status === 404 || err.status === 400) throw err;
-            if (i === delays.length) throw err;
-            await new Promise(r => setTimeout(r, delays[i]));
-          }
-        }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
       }
 
-      try {
-        return await executeFetch(selectedModel);
-      } catch (err) {
-        if (!customKey && selectedModel !== 'gemini-3-flash-preview') {
-          showToast(selectedModel + 'が未対応のため標準モデルで応答します');
-          return await executeFetch('gemini-3-flash-preview');
-        }
-        throw err;
-      }
+      const json = await res.json();
+      const text = (((json.candidates || [])[0] || {}).content || {}).parts
+        ? json.candidates[0].content.parts.map(p => p.text || '').join('')
+        : '';
+
+      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
+      recordApiUsage(featureKey || 'other', modelId, json.usageMetadata || null, fallbackPrompt, text);
+      return text;
     }
 
-    // リアルタイム・ストリーミングAPI（SSE）
-    async function callGeminiStreamAPI(contents, systemInstruction, onChunk, signal) {
-      const customKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-      const apiKey = customKey;
-      const selectedModel = getSelectedModelId();
+    async function callGeminiStreamAPI(contents, systemInstruction, onChunk, signal, featureKey, overrideModelId) {
+      const apiKey = getApiKey();
+      const modelId = overrideModelId || getSelectedModelId();
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
 
       const payload = {
         contents: contents,
-        systemInstruction: { parts: [{ text: systemInstruction }] },
         generationConfig: {
-          temperature: 1.0,
-          topP: 0.95
+          temperature: 0.92
         }
       };
+      if (systemInstruction) {
+        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
 
-      async function executeStream(modelName) {
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent?alt=sse&key=' + apiKey;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: signal
-        });
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: signal
+      });
 
-        if (!res.ok) {
-          const err = new Error('HTTP ' + res.status);
-          err.status = res.status;
-          throw err;
-        }
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error('APIエラー (' + res.status + '): ' + errText.slice(0, 140));
+      }
 
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder('utf-8');
-        let buffer = '';
-        let fullText = '';
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let fullText = '';
+      let lastUsageMetadata = null;
 
-        while (true) {
-          const readResult = await reader.read();
-          if (readResult.done) break;
-          buffer += decoder.decode(readResult.value, { stream: true });
-
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line.startsWith('data:')) continue;
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr || jsonStr === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(jsonStr);
-              const parts = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts;
-              if (Array.isArray(parts)) {
-                let piece = '';
-                for (let p = 0; p < parts.length; p++) {
-                  if (parts[p].text) piece += parts[p].text;
-                }
-                if (piece) {
-                  fullText += piece;
-                  if (typeof onChunk === 'function') onChunk(fullText);
-                }
-              }
-            } catch (parseErr) {
-              // 分割チャンクの途中などは無視
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const dataStr = line.slice(5).trim();
+          if (!dataStr || dataStr === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(dataStr);
+            if (parsed.usageMetadata) lastUsageMetadata = parsed.usageMetadata;
+            const parts = (((parsed.candidates || [])[0] || {}).content || {}).parts || [];
+            const chunkText = parts.map(p => p.text || '').join('');
+            if (chunkText) {
+              fullText += chunkText;
+              if (onChunk) onChunk(fullText);
             }
+          } catch (e) {
+            // 不完全なJSONチャンクは無視
           }
         }
-        return fullText;
       }
 
-      try {
-        return await executeStream(selectedModel);
-      } catch (err) {
-        if (err && err.name === 'AbortError') throw err;
-        if (!customKey && selectedModel !== 'gemini-3-flash-preview') {
-          showToast(selectedModel + 'が未対応のため標準モデルでストリーミングします');
-          return await executeStream('gemini-3-flash-preview');
-        }
-        throw err;
-      }
+      const fallbackPrompt = (systemInstruction || '') + JSON.stringify(contents || []);
+      recordApiUsage(featureKey || 'chat_reply', modelId, lastUsageMetadata, fallbackPrompt, fullText);
+      return fullText;
     }
 
     // =========================================================================
-    // 6. タブ切り替え・ヘッダー制御
+    // 7. タブ切替・ヘッダー制御
     // =========================================================================
     function switchMainTab(tabName) {
+      markUserActivity();
       uiState.activeTab = tabName;
       ['timeline', 'chat', 'notifications', 'settings'].forEach(t => {
         const sec = document.getElementById('tab-' + t);
-        if (sec) sec.classList.toggle('hidden', t !== tabName);
         const nav = document.getElementById('nav-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
         if (nav) {
-          if (t === tabName) {
-            nav.classList.add('text-emerald-600', 'dark:text-emerald-400');
-            nav.classList.remove('text-slate-500', 'dark:text-slate-400');
-          } else {
-            nav.classList.remove('text-emerald-600', 'dark:text-emerald-400');
-            nav.classList.add('text-slate-500', 'dark:text-slate-400');
-          }
+          nav.classList.toggle('text-emerald-600', t === tabName);
+          nav.classList.toggle('dark:text-emerald-400', t === tabName);
+          nav.classList.toggle('text-slate-500', t !== tabName);
+          nav.classList.toggle('dark:text-slate-400', t !== tabName);
         }
       });
 
-      const title = document.getElementById('headerTitle');
-      const sub = document.getElementById('headerSubtitle');
+      const titleEl = document.getElementById('headerTitle');
+      const subEl = document.getElementById('headerSubtitle');
+      const mainHeader = document.getElementById('mainHeader');
+
+      if (tabName === 'chat' && uiState.activeRoomId) {
+        if (mainHeader) mainHeader.classList.add('hidden');
+      } else {
+        if (mainHeader) mainHeader.classList.remove('hidden');
+      }
+
       if (tabName === 'timeline') {
-        title.textContent = 'ZunZun SNS';
-        sub.textContent = 'ずんずんPJ タイムライン';
+        if (titleEl) titleEl.textContent = 'ZunZun SNS';
+        if (subEl) subEl.textContent = 'ずんずんPJ タイムライン';
         renderTimeline();
       } else if (tabName === 'chat') {
-        title.textContent = 'トークルーム';
-        sub.textContent = 'カスタム＆並行ロールプレイ';
+        if (titleEl) titleEl.textContent = 'チャット';
+        if (subEl) subEl.textContent = '個別・グループ・カスタムトーク';
         if (uiState.activeRoomId) {
-          renderActiveRoom();
+          renderActiveRoom(false);
         } else {
-          renderChatRoomList();
+          renderChatList();
         }
       } else if (tabName === 'notifications') {
-        title.textContent = '通知';
-        sub.textContent = 'SNSの返信・キャラからの連絡';
-        markAllNotificationsRead();
-        renderNotificationsTab();
-      } else {
-        title.textContent = 'キャラ設定・管理';
-        sub.textContent = 'アイコン・プロンプト・パラメータ';
+        if (titleEl) titleEl.textContent = '通知';
+        if (subEl) subEl.textContent = 'SNSの返信・キャラからの連絡';
+        state.notifications.forEach(n => { n.read = true; });
+        saveState();
+        updateNotificationBadge();
+        renderNotifications();
+      } else if (tabName === 'settings') {
+        if (titleEl) titleEl.textContent = 'キャラ設定・管理';
+        if (subEl) subEl.textContent = 'アイコン・プロンプト・AIモデル';
         renderSettingsTab();
       }
       lucide.createIcons();
     }
 
     // =========================================================================
-    // 6.5. 通知システム ＆ キャラからの自発的連絡（自動連絡）
+    // 8. SNSタイムライン機能（全体向け投稿＆返信は通知欄へ）
     // =========================================================================
-    function addNotification(notif) {
-      const item = {
-        id: 'notif_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        type: notif.type || 'sns_reply', // 'sns_reply' | 'sns_like' | 'chat_contact' | 'sns_buzz'
-        authorId: notif.authorId || 'zundamon',
-        title: notif.title || '',
-        body: notif.body || '',
-        targetPostId: notif.targetPostId || null,
-        targetRoomId: notif.targetRoomId || null,
-        time: formatTimeNow(),
-        read: uiState.activeTab === 'notifications'
-      };
-      state.notifications.unshift(item);
-      if (state.notifications.length > 80) {
-        state.notifications = state.notifications.slice(0, 80);
-      }
-      saveState();
-      updateNotificationBadge();
-      if (uiState.activeTab === 'notifications') {
-        renderNotificationsTab();
-      }
-    }
-
-    function updateNotificationBadge() {
-      const badge = document.getElementById('notifUnreadBadge');
-      if (!badge) return;
-      const unread = state.notifications.filter(n => !n.read).length;
-      if (unread > 0) {
-        badge.textContent = unread > 99 ? '99+' : String(unread);
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function markAllNotificationsRead() {
-      let changed = false;
-      state.notifications.forEach(n => {
-        if (!n.read) { n.read = true; changed = true; }
-      });
-      if (changed) saveState();
-      updateNotificationBadge();
-    }
-
-    function clearAllNotifications() {
-      state.notifications = [];
-      saveState();
-      updateNotificationBadge();
-      renderNotificationsTab();
-      showToast('通知をすべて消去しました');
-    }
-
-    function renderNotificationsTab() {
-      const list = document.getElementById('notificationsList');
-      if (!list) return;
-      if (!state.notifications.length) {
-        list.innerHTML = '<div class="p-10 text-center text-xs text-slate-400">まだ通知はありません。<br>SNSに投稿したり、しばらく待つとキャラから連絡が届きます。</div>';
-        return;
-      }
-      list.innerHTML = state.notifications.map(n => {
-        const char = getChar(n.authorId);
-        const avatarHtml = char ? buildCharAvatarHtml(char, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
-        const typeBadge = n.type === 'chat_contact'
-          ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[9px] font-bold">チャット連絡</span>'
-          : (n.type === 'sns_buzz'
-            ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-bold">バズ通知</span>'
-            : '<span class="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-300 text-[9px] font-bold">SNS返信</span>');
-        return (
-          '<button onclick="openNotificationTarget(\'' + n.id + '\')" class="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-darkcard/70 flex items-start gap-2.5 transition">' +
-            avatarHtml +
-            '<div class="flex-1 min-w-0">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<div class="flex items-center gap-1.5 min-w-0">' +
-                  typeBadge +
-                  '<span class="font-bold text-xs truncate">' + escapeHtml(n.title) + '</span>' +
-                '</div>' +
-                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(n.time || '') + '</span>' +
-              '</div>' +
-              '<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">' + escapeHtml(n.body) + '</p>' +
-            '</div>' +
-          '</button>'
-        );
-      }).join('');
-    }
-
-    function openNotificationTarget(notifId) {
-      const n = state.notifications.find(item => item.id === notifId);
-      if (!n) return;
-      if (n.targetRoomId && state.rooms[n.targetRoomId]) {
-        switchMainTab('chat');
-        openChatRoom(n.targetRoomId);
-      } else {
-        switchMainTab('timeline');
-      }
-    }
-
-    function recordUserActivity() {
-      if (!state.settings) state.settings = { autoContactEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
-      state.settings.lastActiveTs = Date.now();
-      state.settings.unansweredAutoCount = 0;
-    }
-
-    function toggleAutoContact() {
-      if (!state.settings) state.settings = { autoContactEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
-      state.settings.autoContactEnabled = !state.settings.autoContactEnabled;
-      saveState();
-      renderAutoContactToggle();
-      showToast('キャラからの自動連絡を ' + (state.settings.autoContactEnabled ? 'ON' : 'OFF') + ' にしました');
-    }
-
-    function renderAutoContactToggle() {
-      const btn = document.getElementById('toggleAutoContactBtn');
-      if (!btn) return;
-      const enabled = !!(state.settings && state.settings.autoContactEnabled);
-      btn.textContent = enabled ? 'ON' : 'OFF';
-      btn.className = enabled
-        ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold shrink-0 transition active:scale-95'
-        : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-400 text-xs font-bold shrink-0 transition active:scale-95';
-    }
-
-    function toggleAbuseLimit() {
-      if (!state.settings) state.settings = { autoContactEnabled: true, abuseLimitEnabled: true, unansweredAutoCount: 0, lastActiveTs: Date.now() };
-      state.settings.abuseLimitEnabled = !state.settings.abuseLimitEnabled;
-      saveState();
-      renderAbuseLimitUI();
-      showToast('キャラへの虐待制限を ' + (state.settings.abuseLimitEnabled ? 'ON' : 'OFF') + ' にしました');
-    }
-
-    function renderAbuseLimitUI() {
-      const enabled = !!(state.settings && state.settings.abuseLimitEnabled);
-      const setBtn = document.getElementById('toggleAbuseLimitBtn');
-      if (setBtn) {
-        setBtn.textContent = enabled ? 'ON' : 'OFF';
-        setBtn.className = enabled
-          ? 'px-3.5 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold shrink-0 transition active:scale-95'
-          : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-darkelevated text-slate-500 dark:text-slate-400 text-xs font-bold shrink-0 transition active:scale-95';
-      }
-      const roomBtn = document.getElementById('roomAbuseShieldBtn');
-      const roomText = document.getElementById('roomAbuseShieldText');
-      if (roomBtn && roomText) {
-        roomText.textContent = enabled ? '制限ON' : '制限OFF';
-        roomBtn.className = enabled
-          ? 'px-2 py-1 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[10px] font-bold flex items-center gap-1 transition active:scale-95'
-          : 'px-2 py-1 rounded-xl bg-slate-100 dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-slate-400 text-[10px] font-bold flex items-center gap-1 transition active:scale-95';
-      }
-      renderLockedRoomsManager();
-      if (uiState.activeTab === 'chat' && uiState.activeRoomId) {
-        renderRoomAbuseBanner(state.rooms[uiState.activeRoomId]);
-      }
-    }
-
-    function renderLockedRoomsManager() {
-      const box = document.getElementById('lockedRoomsManager');
-      if (!box) return;
-      const lockedRooms = Object.values(state.rooms || {}).filter(r => isRoomAbuseLocked(r));
-      if (!lockedRooms.length) {
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        return;
-      }
-      box.classList.remove('hidden');
-      box.innerHTML =
-        '<div class="text-[11px] font-bold text-rose-600 dark:text-rose-300">🔒 現在ロック中のトークルーム（無理やり解除できます）</div>' +
-        lockedRooms.map(r => {
-          return (
-            '<div class="flex items-center justify-between gap-2 bg-white/80 dark:bg-darkbg/80 rounded-lg px-2.5 py-1.5">' +
-              '<div class="min-w-0">' +
-                '<div class="text-xs font-bold truncate">' + escapeHtml(r.name || r.id) + '</div>' +
-                '<div class="text-[10px] text-rose-500">残り約 ' + formatRemainingLockTime(r.abuseLockedUntil) + '</div>' +
-              '</div>' +
-              '<button onclick="forceUnlockRoom(\'' + r.id + '\')" class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold shrink-0 transition">無理やり解除</button>' +
-            '</div>'
-          );
-        }).join('');
-    }
-
-    function forceUnlockRoom(roomId) {
-      const room = state.rooms[roomId];
-      if (!room) return;
-      room.abuseLockedUntil = null;
-      room.abuseCount = 0;
-      room.abuseHostility = 0;
-      room.lastAbuseWarning = null;
-      saveState();
-      renderAbuseLimitUI();
-      showToast('「' + (room.name || roomId) + '」の制限を強制解除しました');
-    }
-
-    function openAppealModal() {
-      const ta = document.getElementById('appealExcuseTextarea');
-      if (ta) ta.value = '';
-      openModal('appealModal');
-    }
-
-    async function submitAbuseAppeal() {
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room) return;
-      const excuse = (document.getElementById('appealExcuseTextarea').value || '').trim();
-      if (!excuse) {
-        showToast('言い訳・事情を入力してください');
-        return;
-      }
-      ensureRoomAbuseState(room);
-      room.abuseCount = Math.max(0, (room.abuseCount || 0) - 1);
-      room.abuseHostility = Math.max(0, (room.abuseHostility || 0) - 2);
-      room.abuseLockedUntil = null;
-      room.lastAbuseWarning = null;
-
-      // 誤爆なので直前のペナルティで下がった好感度・怒りも少し戻す
-      getRoomMemberChars(room).forEach(c => {
-        const ds = getRoomCharStats(room, c.id);
-        if (!ds) return;
-        ds.怒り = Math.max(0, ds.怒り - 30);
-        ds.警戒度 = Math.max(0, ds.警戒度 - 25);
-        ds.好感度 = Math.min(100, ds.好感度 + 20);
-        ds.信頼度 = Math.min(100, ds.信頼度 + 20);
-      });
-
-      const appealMsg = '｛誤爆の異議申し立て：直前の行為は虐待ではなく誤解だった｝\n「' + excuse + '」';
-      room.messages.push({ role: 'user', text: appealMsg, time: formatTimeNow() });
-      saveState();
-      closeModal('appealModal');
-      renderActiveRoom(false);
-      showToast('異議申し立てを送信しました（警告を1つ取り消しました）');
-      await fetchAiReplyForRoom(room, '（ユーザーから誤解・誤爆だったと言い訳が届いた。事情を聞いて納得したり少し照れたりしながら自然に会話を続けてください。今回は絶対に[ABUSE:1]を付けないこと）');
-    }
-
-    async function triggerProactiveContact(isManualTest) {
-      if (uiState.isGeneratingAutoContact || uiState.isGeneratingChat || uiState.isGeneratingTimeline) return;
-      if (!isManualTest && (!state.settings || !state.settings.autoContactEnabled)) return;
-      if (!isManualTest && (state.settings.unansweredAutoCount || 0) >= 2) return;
-
-      uiState.isGeneratingAutoContact = true;
-      try {
-        const roomIds = Object.keys(state.rooms);
-        const charIds = state.characters.map(c => c.id);
-        const pickCharId = charIds[Math.floor(Math.random() * charIds.length)];
-        const targetRoomId = state.rooms[pickCharId] ? pickCharId : roomIds[0];
-        const room = state.rooms[targetRoomId];
-        const char = getChar(pickCharId);
-        if (!room || !char || isRoomAbuseLocked(room)) return;
-
-        const sysPrompt =
-          char.prompt + '\n\n' +
-          buildCharParamsPromptBlock(char, room) + '\n' +
-          buildCallingRuleForMembers([char.id]) + '\n' +
-          buildLivingRuleForMembers([char.id]) + '\n' +
-          buildRealtimeWorldContext([char.id]) + '\n' +
-          '【自発連絡】あなたから気軽に1〜2ブロックで話しかけて。行頭`【' + char.name + '】`、ト書き80字以内・セリフ40字以内・説明口調禁止。';
-
-        const recent = room.messages.slice(-4).map(m => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: stripHiddenStatTags(m.text) }]
-        }));
-        recent.push({ role: 'user', parts: [{ text: '（しばらく時間が空いた。あなたから自然に話しかけてください）' }] });
-
-        const raw = await callGeminiAPI(recent, sysPrompt, null);
-        applyStatTagsFromText(raw, room);
-        const cleaned = stripHiddenStatTags(raw);
-        if (!cleaned) return;
-
-        room.messages.push({ role: 'model', text: cleaned, time: formatTimeNow() });
-        if (!isManualTest) {
-          state.settings.unansweredAutoCount = (state.settings.unansweredAutoCount || 0) + 1;
-        }
-        state.settings.lastActiveTs = Date.now();
-        saveState();
-
-        // 通知欄に追加
-        const preview = cleaned.replace(/【[^】]+】/g, '').replace(/\s+/g, ' ').trim();
-        addNotification({
-          type: 'chat_contact',
-          authorId: char.id,
-          title: char.name + 'から連絡がきたよ',
-          body: preview.slice(0, 70),
-          targetRoomId: targetRoomId
-        });
-
-        if (uiState.activeTab === 'chat' && uiState.activeRoomId === targetRoomId) {
-          renderActiveRoom();
-        } else if (uiState.activeTab === 'chat') {
-          renderChatRoomList();
-        }
-        if (isManualTest) {
-          showToast(char.name + 'から連絡が届きました！');
-        }
-      } catch (e) {
-        if (isManualTest) showToast('連絡の取得に失敗しました');
-      } finally {
-        uiState.isGeneratingAutoContact = false;
-      }
-    }
-
-    // 5分ごとの放置チェックタイマー（トークン節約のため間隔を最適化）
-    let autoContactInterval = null;
-    function startAutoContactLoop() {
-      if (autoContactInterval) clearInterval(autoContactInterval);
-      autoContactInterval = setInterval(function () {
-        if (!state.settings || !state.settings.autoContactEnabled) return;
-        if ((state.settings.unansweredAutoCount || 0) >= 2) return;
-        const elapsed = Date.now() - (state.settings.lastActiveTs || Date.now());
-        if (elapsed >= 300000) {
-          triggerProactiveContact(false);
-        }
-      }, 60000);
-    }
-
-    // =========================================================================
-    // 7. SNSタイムライン機能
-    // =========================================================================
-    function renderMentionChips() {
-      const container = document.getElementById('mentionChips');
-      if (container) {
-        container.innerHTML = state.characters.map(c => {
-          return '<button onclick="insertMention(\'' + escapeHtml(c.name) + '\')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ' + c.badgeClass + ' shrink-0 hover:opacity-80 transition active:scale-95">@' + escapeHtml(c.name) + '</button>';
-        }).join('');
-      }
-      const userAvatar = document.getElementById('composerUserAvatar');
-      if (userAvatar) {
-        userAvatar.innerHTML = buildUserAvatarHtml('w-10 h-10', 'text-sm');
-      }
-    }
-
-    function insertMention(name) {
-      const input = document.getElementById('postInput');
-      if (!input) return;
-      input.value = (input.value ? input.value + ' ' : '') + '@' + name + ' ';
-      input.focus();
-    }
-
-    function buildReplyHtml(rep) {
-      const isUser = rep.authorId === 'user';
-      const char = isUser ? null : getChar(rep.authorId);
-      const name = isUser ? state.userProfile.name : (char ? char.name : '不明');
-      const avatar = isUser ? buildUserAvatarHtml('w-6 h-6', 'text-[10px]') : buildCharAvatarHtml(char, 'w-6 h-6', 'text-xs');
-      return (
-        '<div class="flex gap-2 items-start pt-2">' +
-          avatar +
-          '<div class="flex-1 min-w-0 bg-slate-100/80 dark:bg-darkbg/70 rounded-xl px-2.5 py-1.5">' +
-            '<div class="flex items-center gap-1.5">' +
-              '<span class="font-bold text-[11px] truncate">' + escapeHtml(name) + '</span>' +
-              '<span class="text-[10px] text-slate-400">' + escapeHtml(rep.time || '') + '</span>' +
-            '</div>' +
-            '<p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed mt-0.5 whitespace-pre-wrap">' + escapeHtml(rep.text) + '</p>' +
-          '</div>' +
-        '</div>'
-      );
-    }
-
-    function buildPostCardHtml(post) {
-      const isUser = post.authorId === 'user';
-      const char = isUser ? null : getChar(post.authorId);
-      const authorName = isUser ? state.userProfile.name : (char ? char.name : '不明');
-      const authorHandle = isUser ? '@you' : (char ? char.handle : '');
-      const avatarHtml = isUser ? buildUserAvatarHtml('w-10 h-10', 'text-sm') : buildCharAvatarHtml(char, 'w-10 h-10', 'text-lg');
-
-      const likesArr = Array.isArray(post.likes) ? post.likes : [];
-      const likeCount = likesArr.length + (post.userLiked ? 1 : 0);
-      const likerEmojis = likesArr.map(id => {
-        const lc = getChar(id);
-        return lc ? lc.emoji : '';
-      }).join('');
-
-      const repliesHtml = (post.replies || []).map(buildReplyHtml).join('');
-      const replyCount = (post.replies || []).length;
-      const buzzBadgeHtml = replyCount >= 7
-        ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[10px] font-bold shrink-0">🌟 大バズ・全員反応</span>'
-        : (replyCount >= 5
-          ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-[10px] font-bold shrink-0">🔥 バズり中</span>'
-          : '');
-      const likeBtnClass = post.userLiked ? 'text-rose-500 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-rose-500';
-      const dmButtonHtml = !isUser && char
-        ? '<button onclick="jumpToDmFromPost(\'' + post.id + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition">💬 DMで話す</button>'
-        : '';
-      const isReplyingHere = uiState.replyingPostId === post.id;
-      const replyFormHtml = isReplyingHere
-        ? '<div class="mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-darkborder flex items-end gap-2">' +
-            '<textarea id="replyInput_' + post.id + '" rows="2" placeholder="' + escapeHtml(authorName) + 'の投稿に返信..." class="flex-1 bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 resize-none"></textarea>' +
-            '<div class="flex flex-col gap-1 shrink-0">' +
-              '<button onclick="submitPostReply(\'' + post.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-bold transition active:scale-95">返信</button>' +
-              '<button onclick="toggleReplyForm(null)" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-darkelevated text-slate-500 dark:text-slate-300 text-[10px] font-medium transition">閉じる</button>' +
-            '</div>' +
-          '</div>'
-        : '';
-
-      return (
-        '<article class="p-3.5 sm:p-4 animate-in">' +
-          '<div class="flex gap-3">' +
-            avatarHtml +
-            '<div class="flex-1 min-w-0">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<div class="flex items-center gap-1.5 min-w-0">' +
-                  '<span class="font-bold text-sm truncate">' + escapeHtml(authorName) + '</span>' +
-                  '<span class="text-[11px] text-slate-400 truncate">' + escapeHtml(authorHandle) + '</span>' +
-                  buzzBadgeHtml +
-                '</div>' +
-                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(post.time || '') + '</span>' +
-              '</div>' +
-              '<p class="text-sm text-slate-800 dark:text-slate-100 leading-relaxed mt-1 whitespace-pre-wrap">' + escapeHtml(post.text) + '</p>' +
-              '<div class="flex items-center justify-between gap-2 mt-2.5">' +
-                '<div class="flex items-center gap-3">' +
-                  '<button onclick="togglePostLike(\'' + post.id + '\')" class="flex items-center gap-1 text-xs transition ' + likeBtnClass + '">' +
-                    '<span>' + (post.userLiked ? '❤️' : '🤍') + '</span>' +
-                    '<span>' + likeCount + '</span>' +
-                    (likerEmojis ? '<span class="text-[11px] ml-0.5">' + likerEmojis + '</span>' : '') +
-                  '</button>' +
-                  '<button onclick="toggleReplyForm(\'' + post.id + '\')" class="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-500 transition">' +
-                    '<span>💬</span>' +
-                    '<span>返信 (' + replyCount + ')</span>' +
-                  '</button>' +
-                '</div>' +
-                dmButtonHtml +
-              '</div>' +
-              (repliesHtml ? '<div class="mt-2 pl-2 border-l-2 border-slate-200 dark:border-darkborder space-y-1">' + repliesHtml + '</div>' : '') +
-              replyFormHtml +
-            '</div>' +
-          '</div>' +
-        '</article>'
-      );
+    function pickRandomReactionCount() {
+      const r = Math.random();
+      if (r < 0.35) return 1;
+      if (r < 0.65) return 2;
+      if (r < 0.85) return 3;
+      if (r < 0.94) return 4;
+      if (r < 0.98) return 5;
+      return 7;
     }
 
     function renderTimeline() {
-      renderMentionChips();
-      const list = document.getElementById('timelineList');
-      if (!list) return;
+      const composerAvatar = document.getElementById('composerUserAvatar');
+      if (composerAvatar) composerAvatar.innerHTML = buildUserAvatarHtml('w-10 h-10', 'text-sm');
+
+      const chipsEl = document.getElementById('mentionChips');
+      if (chipsEl) {
+        chipsEl.innerHTML = state.characters.map(c =>
+          '<button onclick="insertMention(\'' + escapeHtml(c.handle) + '\')" class="px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 transition active:scale-95 ' + c.badgeClass + '">' +
+            c.emoji + ' ' + escapeHtml(c.name) +
+          '</button>'
+        ).join('');
+      }
+
+      const listEl = document.getElementById('timelineList');
+      if (!listEl) return;
+
       if (!state.posts.length) {
-        list.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">まだ投稿がありません。つぶやいてみよう！</div>';
+        listEl.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">まだポストがありません。「みんなの最新ポストを見る」を押してみよう！</div>';
         return;
       }
-      list.innerHTML = state.posts.map(buildPostCardHtml).join('');
+
+      listEl.innerHTML = state.posts.map(post => {
+        const isUser = post.authorId === 'user';
+        const author = isUser ? null : getChar(post.authorId);
+        const avatarHtml = isUser ? buildUserAvatarHtml('w-10 h-10', 'text-sm') : buildCharAvatarHtml(author, 'w-10 h-10', 'text-lg');
+        const displayName = isUser ? state.userProfile.name : (author ? author.name : '不明');
+        const handle = isUser ? '@master' : (author ? author.handle : '');
+        const likeCount = (post.likes ? post.likes.length : 0) + (post.userLiked ? 1 : 0);
+
+        const repliesHtml = (post.replies || []).map(rep => {
+          const isRepUser = rep.authorId === 'user';
+          const repChar = isRepUser ? null : getChar(rep.authorId);
+          const repAvatar = isRepUser ? buildUserAvatarHtml('w-7 h-7', 'text-xs') : buildCharAvatarHtml(repChar, 'w-7 h-7', 'text-xs');
+          const repName = isRepUser ? state.userProfile.name : (repChar ? repChar.name : '不明');
+          return (
+            '<div class="flex gap-2 pt-2 mt-2 border-t border-slate-100 dark:border-darkborder/70">' +
+              repAvatar +
+              '<div class="flex-1 min-w-0">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="font-bold text-xs">' + escapeHtml(repName) + '</span>' +
+                  '<span class="text-[10px] text-slate-400">' + escapeHtml(rep.time || '') + '</span>' +
+                '</div>' +
+                '<p class="text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed mt-0.5">' + escapeHtml(rep.text) + '</p>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const replyFormHtml = uiState.replyingPostId === post.id
+          ? '<div class="mt-2.5 flex gap-1.5">' +
+              '<input id="replyInput_' + post.id + '" type="text" placeholder="返信を入力..." class="flex-1 bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500">' +
+              '<button onclick="submitReplyToPost(\'' + post.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold shrink-0">返信</button>' +
+            '</div>'
+          : '';
+
+        return (
+          '<article class="p-3.5 sm:p-4 hover:bg-slate-50/50 dark:hover:bg-darkcard/30 transition">' +
+            '<div class="flex gap-3">' +
+              avatarHtml +
+              '<div class="flex-1 min-w-0">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-1.5 min-w-0">' +
+                    '<span class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(displayName) + '</span>' +
+                    '<span class="text-[10px] text-slate-400 truncate">' + escapeHtml(handle) + '</span>' +
+                    '<span class="text-[10px] text-slate-400 shrink-0">・' + escapeHtml(post.time || '') + '</span>' +
+                  '</div>' +
+                  '<button onclick="deletePost(\'' + post.id + '\')" class="text-slate-400 hover:text-rose-500 p-1" title="削除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                '</div>' +
+                '<p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap leading-relaxed mt-1">' + escapeHtml(post.text) + '</p>' +
+                '<div class="flex items-center gap-4 mt-2.5 text-xs text-slate-500 dark:text-slate-400">' +
+                  '<button onclick="toggleLikePost(\'' + post.id + '\')" class="flex items-center gap-1 hover:text-rose-500 transition ' + (post.userLiked ? 'text-rose-500 font-bold' : '') + '">' +
+                    '<i data-lucide="heart" class="w-3.5 h-3.5 ' + (post.userLiked ? 'fill-current' : '') + '"></i>' +
+                    '<span>' + likeCount + '</span>' +
+                  '</button>' +
+                  '<button onclick="openReplyBox(\'' + post.id + '\')" class="flex items-center gap-1 hover:text-emerald-500 transition">' +
+                    '<i data-lucide="message-square" class="w-3.5 h-3.5"></i>' +
+                    '<span>' + (post.replies ? post.replies.length : 0) + '</span>' +
+                  '</button>' +
+                '</div>' +
+                replyFormHtml +
+                (repliesHtml ? '<div class="mt-2 pl-2 border-l-2 border-slate-200 dark:border-darkborder">' + repliesHtml + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+      lucide.createIcons();
     }
 
-    function togglePostLike(postId) {
+    function insertMention(handle) {
+      const ta = document.getElementById('postInput');
+      if (!ta) return;
+      ta.value = (ta.value ? ta.value + ' ' : '') + handle + ' ';
+      ta.focus();
+    }
+
+    function toggleLikePost(postId) {
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
       post.userLiked = !post.userLiked;
@@ -2164,137 +2063,31 @@
       renderTimeline();
     }
 
-    function toggleReplyForm(postId) {
-      uiState.replyingPostId = (uiState.replyingPostId === postId) ? null : postId;
+    function openReplyBox(postId) {
+      uiState.replyingPostId = uiState.replyingPostId === postId ? null : postId;
       renderTimeline();
       if (uiState.replyingPostId) {
-        const ta = document.getElementById('replyInput_' + uiState.replyingPostId);
-        if (ta) ta.focus();
+        const inp = document.getElementById('replyInput_' + postId);
+        if (inp) inp.focus();
       }
     }
 
-    async function submitPostReply(postId) {
-      if (uiState.isGeneratingTimeline) return;
-      const post = state.posts.find(p => p.id === postId);
-      if (!post) return;
-      const input = document.getElementById('replyInput_' + postId);
-      const text = input ? (input.value || '').trim() : '';
-      if (!text) return;
-
-      if (!Array.isArray(post.replies)) post.replies = [];
-      post.replies.push({
-        id: 'rep_user_' + Date.now(),
-        authorId: 'user',
-        text: text,
-        time: formatTimeNow()
-      });
-      uiState.replyingPostId = null;
+    function deletePost(postId) {
+      state.posts = state.posts.filter(p => p.id !== postId);
       saveState();
       renderTimeline();
-
-      const postAuthorChar = post.authorId === 'user' ? null : getChar(post.authorId);
-      const postAuthorName = postAuthorChar ? postAuthorChar.name : state.userProfile.name;
-      const threadHistory = post.replies.map(r => {
-        const rc = r.authorId === 'user' ? null : getChar(r.authorId);
-        return (rc ? rc.name : state.userProfile.name) + ': ' + r.text;
-      }).join('\n');
-
-      const replyTargetCount = Math.min(3, pickWeightedSnsReplyCount(1));
-      recordUserActivity();
-      uiState.isGeneratingTimeline = true;
-
-      try {
-        const schema = {
-          type: 'OBJECT',
-          properties: {
-            replies: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  authorId: { type: 'STRING' },
-                  text: { type: 'STRING' }
-                },
-                required: ['authorId', 'text']
-              }
-            }
-          },
-          required: ['replies']
-        };
-        const userPrompt =
-          '以下のSNSスレッドに、ユーザーから新しい返信がつきました。\n' +
-          '【元の投稿】' + postAuthorName + ': 「' + post.text + '」\n' +
-          '【これまでのリプライ】\n' + threadHistory + '\n\n' +
-          'このユーザーの最新返信に対して、キャラクターから ' + replyTargetCount + ' 件の自然な返信をJSONで生成してください（説明口調禁止・40字程度の自然な話し言葉で）。\n' +
-          (postAuthorChar ? '※元の投稿主である ' + postAuthorChar.name + '（id: ' + postAuthorChar.id + '）は必ず返信に含めてください。\n' : '') +
-          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
-        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
-        const parsed = JSON.parse(raw);
-        const validIds = state.characters.map(c => c.id);
-
-        const newReplies = (parsed.replies || [])
-          .filter(r => validIds.includes(r.authorId) && r.text)
-          .slice(0, replyTargetCount)
-          .map((r, idx) => ({
-            id: 'rep_ai_' + Date.now() + '_' + idx,
-            authorId: r.authorId,
-            text: r.text,
-            time: formatTimeNow()
-          }));
-        post.replies = post.replies.concat(newReplies);
-        saveState();
-        renderTimeline();
-
-        newReplies.forEach(r => {
-          const rc = getChar(r.authorId);
-          addNotification({
-            type: 'sns_reply',
-            authorId: r.authorId,
-            title: (rc ? rc.name : 'キャラ') + 'があなたの返信にリプライしました',
-            body: r.text,
-            targetPostId: post.id
-          });
-        });
-      } catch (e) {
-        showToast('返信の生成に失敗しました');
-      } finally {
-        uiState.isGeneratingTimeline = false;
-      }
     }
 
-    function jumpToDmFromPost(postId) {
-      const post = state.posts.find(p => p.id === postId);
-      if (!post || post.authorId === 'user') return;
-      switchMainTab('chat');
-      openChatRoom(post.authorId);
-      const input = document.getElementById('chatInput');
-      if (input) {
-        input.value = '（SNSの投稿「' + post.text.slice(0, 35) + (post.text.length > 35 ? '...' : '') + '」を見て声をかける）\n「';
-        autoResizeTextarea(input);
-        input.focus();
-      }
-    }
-
-    function buildSnsSystemPrompt() {
-      const charSummaries = state.characters.map(c => {
-        const ds = c.dynamicStats || createDefaultDynamicStats(c.id);
-        return '- ' + c.id + '(' + c.name + '): ' + c.shortDesc + ' / 喜' + ds.喜び + ' 怒' + ds.怒り + ' 腹' + ds.空腹 + ' 眠' + ds.眠気 + ' / ' + summarizeRelationshipBehavior(ds);
-      }).join('\n');
-      return (
-        'ずんずんPJのSNSタイムラインAI。ユーザー名:' + state.userProfile.name + '\n' +
-        'キャラ:\n' + charSummaries + '\n' +
-        USER_CALLING_RULE + '\n' +
-        LIVING_SETTING_RULE + '\n' +
-        '【SNS目線(厳守)】通常ポストはフォロワー全体向けの独り言・日常報告にし、ユーザー個人名を出さないこと。ユーザー投稿へのリプライ時のみユーザー宛に話す。各キャラの口調・語尾(うさぎは助詞カット・です禁止)を守り40字前後で自然な短文にする。\n' +
-        buildRealtimeWorldContext()
-      );
+    function buildSnsCompactCharList() {
+      return state.characters.map(c => c.id + '(' + c.name + '): ' + c.shortDesc).join('\n');
     }
 
     async function submitUserPost() {
-      if (uiState.isGeneratingTimeline) return;
-      const input = document.getElementById('postInput');
-      const text = (input.value || '').trim();
-      if (!text) return;
+      const ta = document.getElementById('postInput');
+      if (!ta) return;
+      const text = ta.value.trim();
+      if (!text || uiState.isGeneratingTimeline) return;
+      markUserActivity();
 
       const newPost = {
         id: 'post_' + Date.now(),
@@ -2306,18 +2099,13 @@
         replies: []
       };
       state.posts.unshift(newPost);
-      input.value = '';
-      recordUserActivity();
+      ta.value = '';
       saveState();
       renderTimeline();
 
-      // メンションされている人数を最低反応数とし、重み付きランダムで1〜7人を決定
-      const mentionedCount = state.characters.filter(c => text.indexOf('@' + c.name) !== -1).length;
-      const targetReplyCount = pickWeightedSnsReplyCount(Math.max(1, mentionedCount));
-      const targetLikeCount = Math.min(7, Math.max(targetReplyCount, Math.floor(Math.random() * (8 - targetReplyCount)) + targetReplyCount));
-      const buzzNote = targetReplyCount >= 7
-        ? '【大バズ発生！】7人全員がそれぞれの個性を爆発させてリプライで盛り上げてください。'
-        : (targetReplyCount >= 5 ? '【バズり中！】多くのキャラが次々と反応して賑やかに盛り上がってください。' : '');
+      // メンションされたキャラがいれば優先反応
+      const mentioned = state.characters.filter(c => text.includes(c.handle) || text.includes(c.name)).map(c => c.id);
+      const reactCount = Math.max(mentioned.length, pickRandomReactionCount());
 
       uiState.isGeneratingTimeline = true;
       try {
@@ -2339,52 +2127,77 @@
           },
           required: ['likes', 'replies']
         };
-        const userPrompt =
-          'ユーザー「' + state.userProfile.name + '」がSNSに以下の投稿をしました。\n「' + text + '」\n' +
-          '今回の反応抽選結果：\n' +
-          '・「いいね」するキャラ：ちょうど ' + targetLikeCount + ' 人（重複なし）\n' +
-          '・リプライを送るキャラ：ちょうど ' + targetReplyCount + ' 人（重複なし、メンションされたキャラは必ず含めること）\n' +
-          buzzNote + '\n' +
-          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使い、JSONで生成してください。';
-        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
+
+        const prompt =
+          buildRealtimeWorldContext() + '\n' +
+          'ユーザー(' + state.userProfile.name + ')のSNS投稿: 「' + text + '」\n' +
+          'キャラ一覧:\n' + buildSnsCompactCharList() + '\n' +
+          buildCallingRuleForMembers() + '\n' +
+          (mentioned.length ? '優先返信キャラID: ' + mentioned.join(', ') + '\n' : '') +
+          '約' + reactCount + '人のキャラが自然にいいね＆短いSNSリプライ(50字以内・キャラ口調厳守・うさぎは助詞カット&です禁止)を返すJSONを生成せよ。';
+
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ずんずんPJのSNSシミュレーター。JSONのみ出力。', schema, 'sns_user_post');
         const parsed = JSON.parse(raw);
-
-        const validIds = state.characters.map(c => c.id);
-        newPost.likes = Array.from(new Set((parsed.likes || []).filter(id => validIds.includes(id))));
-        newPost.replies = (parsed.replies || [])
-          .filter(r => validIds.includes(r.authorId) && r.text)
-          .slice(0, targetReplyCount)
-          .map((r, idx) => ({
-            id: 'rep_' + Date.now() + '_' + idx,
-            authorId: r.authorId,
-            text: r.text,
-            time: formatTimeNow()
-          }));
-        saveState();
-        renderTimeline();
-
-        // 通知欄へすべての返信＆バズ結果を届ける
-        newPost.replies.forEach(r => {
-          const rc = getChar(r.authorId);
-          addNotification({
-            type: 'sns_reply',
-            authorId: r.authorId,
-            title: (rc ? rc.name : 'キャラ') + 'があなたの投稿に返信しました',
-            body: r.text,
-            targetPostId: newPost.id
-          });
-        });
-        if (newPost.replies.length >= 5) {
-          addNotification({
-            type: 'sns_buzz',
-            authorId: newPost.replies[0].authorId,
-            title: newPost.replies.length >= 7 ? '🌟 大バズ！7人全員が反応！' : '🔥 投稿がバズりました！（' + newPost.replies.length + '人）',
-            body: '「' + text.slice(0, 40) + '」が盛り上がっています！',
-            targetPostId: newPost.id
+        if (Array.isArray(parsed.likes)) {
+          newPost.likes = parsed.likes.filter(id => !!getChar(id));
+        }
+        if (Array.isArray(parsed.replies)) {
+          parsed.replies.forEach((r, idx) => {
+            const c = getChar(r.authorId);
+            if (!c || !r.text) return;
+            newPost.replies.push({ id: 'rep_' + Date.now() + '_' + idx, authorId: c.id, text: r.text.trim(), time: formatTimeNow() });
+            addNotification(c.id, 'sns_reply', c.name + 'があなたの投稿に返信しました', r.text.trim(), 'timeline', null);
           });
         }
+        saveState();
+        renderTimeline();
       } catch (e) {
-        showToast('リプライの生成に失敗しました');
+        showToast('SNS反応の取得に失敗しました');
+      } finally {
+        uiState.isGeneratingTimeline = false;
+      }
+    }
+
+    async function submitReplyToPost(postId) {
+      const inp = document.getElementById('replyInput_' + postId);
+      const post = state.posts.find(p => p.id === postId);
+      if (!inp || !post) return;
+      const text = inp.value.trim();
+      if (!text || uiState.isGeneratingTimeline) return;
+      markUserActivity();
+
+      post.replies.push({ id: 'rep_' + Date.now(), authorId: 'user', text: text, time: formatTimeNow() });
+      uiState.replyingPostId = null;
+      saveState();
+      renderTimeline();
+
+      uiState.isGeneratingTimeline = true;
+      try {
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            authorId: { type: 'STRING' },
+            text: { type: 'STRING' }
+          },
+          required: ['authorId', 'text']
+        };
+        const targetId = post.authorId === 'user' ? 'zundamon' : post.authorId;
+        const prompt =
+          '元投稿(' + post.authorId + '): 「' + post.text + '」\n' +
+          state.userProfile.name + 'からの返信: 「' + text + '」\n' +
+          buildCallingRuleForMembers([targetId]) + '\n' +
+          'キャラID `' + targetId + '` が口調を守って50字以内で自然に返信するJSONを出力せよ。';
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ずんずんPJのSNS返信生成。JSONのみ出力。', schema, 'sns_reply');
+        const parsed = JSON.parse(raw);
+        const c = getChar(parsed.authorId) || getChar(targetId);
+        if (c && parsed.text) {
+          post.replies.push({ id: 'rep_' + Date.now() + '_ai', authorId: c.id, text: parsed.text.trim(), time: formatTimeNow() });
+          addNotification(c.id, 'sns_reply', c.name + 'からリプライが届きました', parsed.text.trim(), 'timeline', null);
+          saveState();
+          renderTimeline();
+        }
+      } catch (e) {
+        showToast('返信の生成に失敗しました');
       } finally {
         uiState.isGeneratingTimeline = false;
       }
@@ -2392,80 +2205,85 @@
 
     async function generateCharacterPosts() {
       if (uiState.isGeneratingTimeline) return;
-      recordUserActivity();
+      markUserActivity();
       uiState.isGeneratingTimeline = true;
-      try {
-        const replyCount1 = Math.min(6, pickWeightedSnsReplyCount(1));
-        const replyCount2 = Math.min(6, pickWeightedSnsReplyCount(1));
-        const schema = {
-          type: 'ARRAY',
-          items: {
-            type: 'OBJECT',
-            properties: {
-              authorId: { type: 'STRING' },
-              text: { type: 'STRING' },
-              likes: { type: 'ARRAY', items: { type: 'STRING' } },
-              replies: {
-                type: 'ARRAY',
-                items: {
-                  type: 'OBJECT',
-                  properties: {
-                    authorId: { type: 'STRING' },
-                    text: { type: 'STRING' }
-                  },
-                  required: ['authorId', 'text']
-                }
-              }
-            },
-            required: ['authorId', 'text', 'likes', 'replies']
-          }
-        };
-        const userPrompt =
-          '7人のキャラクターの中からランダムに異なる2人が日常のつぶやきを投稿するSNSデータを2件、JSON配列で生成してください。\n' +
-          '・1件目の投稿への他キャラからのリプライ数：ちょうど ' + replyCount1 + ' 件（投稿者本人以外）\n' +
-          '・2件目の投稿への他キャラからのリプライ数：ちょうど ' + replyCount2 + ' 件（投稿者本人以外）\n' +
-          '※重要：これらの投稿は「SNSのフォロワー全体に向けた日常のつぶやき・独り言・みんなへの呼びかけ」であり、ユーザー個人に話しかける内容にしないこと（ユーザーの名前を出さないこと）。\n' +
-          '※めたん・うさぎは東北家に住んでいないので、東北家の日常に同居しているような投稿にはしないこと（学校や遊びの話はOK）。\n' +
-          'authorIdは zundamon, ankomon, itako, zunko, kiritan, metan, usagi のいずれかを使うこと。';
-        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: userPrompt }] }], buildSnsSystemPrompt(), schema);
-        const parsed = JSON.parse(raw);
-        const validIds = state.characters.map(c => c.id);
+      const btn = document.getElementById('btnGeneratePosts');
+      if (btn) btn.disabled = true;
 
-        if (Array.isArray(parsed)) {
-          const targetCounts = [replyCount1, replyCount2];
-          parsed.slice(0, 2).reverse().forEach((item, idx) => {
-            if (!validIds.includes(item.authorId) || !item.text) return;
-            const limit = targetCounts[1 - idx] || 2;
+      try {
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            posts: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  authorId: { type: 'STRING' },
+                  text: { type: 'STRING' },
+                  likes: { type: 'ARRAY', items: { type: 'STRING' } },
+                  replies: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        authorId: { type: 'STRING' },
+                        text: { type: 'STRING' }
+                      },
+                      required: ['authorId', 'text']
+                    }
+                  }
+                },
+                required: ['authorId', 'text', 'likes', 'replies']
+              }
+            }
+          },
+          required: ['posts']
+        };
+
+        const prompt =
+          buildRealtimeWorldContext() + '\n' +
+          'キャラ一覧:\n' + buildSnsCompactCharList() + '\n' +
+          '【重要ルール】通常ポストはフォロワー全体に向けた日常のつぶやき・独り言として書くこと。ユーザー個人(' + state.userProfile.name + ')の名前を出したり個人に話しかけたりしないこと。\n' +
+          'ランダムな2人のキャラが新しいSNSポスト(60字以内)を投稿し、それぞれに他キャラ1〜2人が短いリプライ(45字以内)をつけるJSONを生成せよ。各キャラの語尾・口調厳守（うさぎは助詞カット&です禁止）。';
+
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ずんずんPJのSNSタイムライン生成。JSONのみ出力。', schema, 'sns_char_post');
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.posts)) {
+          parsed.posts.reverse().forEach((p, idx) => {
+            if (!getChar(p.authorId) || !p.text) return;
             state.posts.unshift({
               id: 'post_' + Date.now() + '_' + idx,
-              authorId: item.authorId,
-              text: item.text,
+              authorId: p.authorId,
+              text: p.text.trim(),
               time: formatTimeNow(),
-              likes: Array.from(new Set((item.likes || []).filter(id => validIds.includes(id)))),
+              likes: Array.isArray(p.likes) ? p.likes.filter(id => !!getChar(id)) : [],
               userLiked: false,
-              replies: (item.replies || [])
-                .filter(r => validIds.includes(r.authorId) && r.authorId !== item.authorId && r.text)
-                .slice(0, limit)
-                .map((r, rIdx) => ({
-                  id: 'rep_' + Date.now() + '_' + idx + '_' + rIdx,
-                  authorId: r.authorId,
-                  text: r.text,
-                  time: formatTimeNow()
-                }))
+              replies: Array.isArray(p.replies)
+                ? p.replies.filter(r => getChar(r.authorId) && r.text).map((r, rIdx) => ({
+                    id: 'rep_' + Date.now() + '_' + idx + '_' + rIdx,
+                    authorId: r.authorId,
+                    text: r.text.trim(),
+                    time: formatTimeNow()
+                  }))
+                : []
             });
           });
+          if (state.posts.length > 40) state.posts = state.posts.slice(0, 40);
           saveState();
           renderTimeline();
+          showToast('最新のポストを読み込みました');
         }
       } catch (e) {
         showToast('ポストの生成に失敗しました');
       } finally {
         uiState.isGeneratingTimeline = false;
+        if (btn) btn.disabled = false;
       }
     }
 
     // =========================================================================
-    // 8. チャット機能（カスタムルーム作成・地の文＆セリフ分離・手動スクロール）
+    // 9. チャットルーム一覧・カスタムルーム作成・アクティブチャット描画
     // =========================================================================
     function getRoomMemberChars(room) {
       if (!room) return [];
@@ -2475,66 +2293,96 @@
       return ids.map(id => getChar(id)).filter(Boolean);
     }
 
-    function renderChatRoomList() {
+    function renderChatList() {
       const listView = document.getElementById('chatListView');
       const roomView = document.getElementById('chatRoomView');
+      const mainHeader = document.getElementById('mainHeader');
       if (listView) listView.classList.remove('hidden');
       if (roomView) roomView.classList.add('hidden');
-      uiState.activeRoomId = null;
+      if (mainHeader) mainHeader.classList.remove('hidden');
 
       const container = document.getElementById('chatRoomListContainer');
       if (!container) return;
 
-      const customRooms = Object.values(state.rooms).filter(r => r && r.isCustom);
-      const items = [
-        { id: 'group', name: '🏠 みんなでグループトーク', sub: '7人全員が掛け合いする賑やかルーム', isGroup: true, isCustom: false, char: null }
-      ].concat(customRooms.map(r => {
-        const members = getRoomMemberChars(r);
-        return {
-          id: r.id,
-          name: r.name || members.map(m => m.name).join('・'),
-          sub: members.length + '人参加（' + members.map(m => m.name).join('、') + '）',
-          isGroup: members.length > 1,
-          isCustom: true,
-          char: members.length === 1 ? members[0] : null
-        };
-      })).concat(state.characters.map(c => ({ id: c.id, name: c.name, sub: c.shortDesc, isGroup: false, isCustom: false, char: c })));
+      const rooms = Object.values(state.rooms || {});
+      rooms.sort((a, b) => {
+        if (a.id === 'group') return -1;
+        if (b.id === 'group') return 1;
+        if (a.isCustom && !b.isCustom) return -1;
+        if (!a.isCustom && b.isCustom) return 1;
+        return 0;
+      });
 
-      container.innerHTML = items.map(item => {
-        const room = state.rooms[item.id];
-        const msgs = room && room.messages ? room.messages : [];
-        const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
-        const cleanLast = lastMsg ? stripHiddenStatTags(lastMsg.text).replace(/【[^】]+】/g, '').replace(/\s+/g, ' ').trim() : '';
-        const preview = cleanLast ? cleanLast.slice(0, 36) + (cleanLast.length > 36 ? '...' : '') : 'まだメッセージがありません';
-        const avatarHtml = item.char
-          ? buildCharAvatarHtml(item.char, 'w-11 h-11', 'text-lg')
-          : buildGroupAvatarHtml('w-11 h-11', 'text-lg');
-        const deleteBtn = item.isCustom
-          ? '<button onclick="event.stopPropagation(); requestDeleteCustomRoom(\'' + item.id + '\')" title="このルームを削除" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>'
-          : '';
+      container.innerHTML = rooms.map(room => {
+        ensureRoomCharStats(room);
+        const members = getRoomMemberChars(room);
+        const singleChar = members.length === 1 ? members[0] : null;
+        const avatarHtml = singleChar ? buildCharAvatarHtml(singleChar, 'w-11 h-11', 'text-lg') : buildGroupAvatarHtml('w-11 h-11', 'text-lg');
+        const lastMsg = room.messages && room.messages.length ? room.messages[room.messages.length - 1] : null;
+        const previewText = lastMsg ? stripHiddenStatTags(lastMsg.text).replace(/\s+/g, ' ').slice(0, 42) : 'メッセージがありません';
+        const locked = isRoomAbuseLocked(room);
+
         return (
-          '<div onclick="openChatRoom(\'' + item.id + '\')" class="cursor-pointer w-full text-left p-2.5 rounded-2xl bg-slate-50 dark:bg-darkcard hover:bg-slate-100 dark:hover:bg-darkelevated border border-slate-200 dark:border-darkborder flex items-center gap-3 transition active:scale-[0.99]">' +
+          '<div onclick="openChatRoom(\'' + escapeHtml(room.id) + '\')" class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/60 flex items-center gap-3 cursor-pointer transition active:scale-[0.99]">' +
             avatarHtml +
             '<div class="flex-1 min-w-0">' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(item.name) + '</span>' +
-                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(lastMsg ? lastMsg.time : '') + '</span>' +
+                '<div class="font-bold text-xs sm:text-sm truncate flex items-center gap-1.5">' +
+                  '<span>' + escapeHtml(room.name) + '</span>' +
+                  (locked ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[9px] font-bold">ロック中</span>' : '') +
+                '</div>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(lastMsg ? (lastMsg.time || '') : '') + '</span>' +
               '</div>' +
-              '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(preview) + '</p>' +
+              '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(previewText) + '</p>' +
             '</div>' +
-            deleteBtn +
+            (room.isCustom
+              ? '<button onclick="event.stopPropagation(); deleteCustomRoom(\'' + escapeHtml(room.id) + '\')" class="p-1.5 text-slate-400 hover:text-rose-500 shrink-0" title="ルーム削除"><i data-lucide="trash-2" class="w-4 h-4"></i></button>'
+              : '') +
           '</div>'
         );
       }).join('');
       lucide.createIcons();
     }
 
+    function openChatRoom(roomId) {
+      if (!state.rooms[roomId]) return;
+      markUserActivity();
+      uiState.activeRoomId = roomId;
+      const listView = document.getElementById('chatListView');
+      const roomView = document.getElementById('chatRoomView');
+      const mainHeader = document.getElementById('mainHeader');
+      if (listView) listView.classList.add('hidden');
+      if (roomView) roomView.classList.remove('hidden');
+      if (mainHeader) mainHeader.classList.add('hidden');
+      closeSuggestions();
+      renderActiveRoom(false);
+    }
+
+    function backToChatList() {
+      if (uiState.isGeneratingChat) stopStreamingChat();
+      uiState.activeRoomId = null;
+      renderChatList();
+    }
+
+    function deleteCustomRoom(roomId) {
+      const room = state.rooms[roomId];
+      if (!room || !room.isCustom) return;
+      showConfirmModal('トークルームを削除', '「' + room.name + '」を削除しますか？会話履歴は元に戻せません。', () => {
+        delete state.rooms[roomId];
+        saveState();
+        renderChatList();
+        showToast('トークルームを削除しました');
+      });
+    }
+
     function openCreateRoomModal() {
-      document.getElementById('newRoomNameInput').value = '';
-      document.getElementById('newRoomSceneInput').value = '';
+      const nameInp = document.getElementById('newRoomNameInput');
+      const sceneInp = document.getElementById('newRoomSceneInput');
       const picker = document.getElementById('newRoomMemberPicker');
-      picker.innerHTML = state.characters.map(c => {
-        return (
+      if (nameInp) nameInp.value = '';
+      if (sceneInp) sceneInp.value = '';
+      if (picker) {
+        picker.innerHTML = state.characters.map(c =>
           '<label class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder cursor-pointer hover:border-emerald-500/60 transition">' +
             '<input type="checkbox" value="' + c.id + '" class="new-room-member-cb w-4 h-4 accent-emerald-500 rounded">' +
             buildCharAvatarHtml(c, 'w-7 h-7', 'text-sm') +
@@ -2543,148 +2391,93 @@
               '<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
             '</div>' +
           '</label>'
-        );
-      }).join('');
+        ).join('');
+      }
       openModal('createRoomModal');
     }
 
     function toggleSelectAllRoomMembers() {
       const cbs = Array.from(document.querySelectorAll('.new-room-member-cb'));
-      const allChecked = cbs.every(cb => cb.checked);
+      const allChecked = cbs.length > 0 && cbs.every(cb => cb.checked);
       cbs.forEach(cb => { cb.checked = !allChecked; });
     }
 
     function confirmCreateCustomRoom() {
       const selectedIds = Array.from(document.querySelectorAll('.new-room-member-cb:checked')).map(cb => cb.value);
       if (!selectedIds.length) {
-        showToast('参加メンバーを1人以上選んでください');
+        showToast('メンバーを1人以上選んでください');
         return;
       }
-      const members = selectedIds.map(id => getChar(id)).filter(Boolean);
-      const nameInput = (document.getElementById('newRoomNameInput').value || '').trim();
-      const sceneInput = (document.getElementById('newRoomSceneInput').value || '').trim();
-      const roomName = nameInput || members.map(m => m.name).join('・');
+      const rawName = (document.getElementById('newRoomNameInput').value || '').trim();
+      const rawScene = (document.getElementById('newRoomSceneInput').value || '').trim();
+      const memberNames = selectedIds.map(id => { const c = getChar(id); return c ? c.name : id; });
+      const roomName = rawName || (memberNames.length <= 3 ? memberNames.join('・') : memberNames.slice(0, 2).join('・') + ' ほか' + (memberNames.length - 2) + '人');
       const roomId = 'custom_' + Date.now();
-      const introText = sceneInput
-        ? '【ト書き】\n（' + sceneInput + '）\n\n【' + members[0].name + '】\n（こちらに気づいて振り返る）\n\n「あ、来たね！」'
-        : '【' + members[0].name + '】\n' + members[0].greeting;
+
+      const firstChar = getChar(selectedIds[0]);
+      const initText = rawScene
+        ? '【ト書き】\n（' + rawScene + '）'
+        : (firstChar ? '【' + firstChar.name + '】\n' + firstChar.greeting : '【ト書き】\n（新しいトークが始まった）');
 
       state.rooms[roomId] = {
         id: roomId,
         name: roomName,
-        sub: members.map(m => m.name).join('・'),
-        isGroup: members.length > 1,
+        sub: memberNames.join(' / '),
+        isGroup: selectedIds.length > 1,
         isCustom: true,
         members: selectedIds,
         charStats: createRoomCharStatsMap(selectedIds),
-        memory: sceneInput ? '現在の場面：' + sceneInput : '',
-        messages: [{ role: 'model', text: introText, time: formatTimeNow() }]
+        memory: rawScene ? '場面設定: ' + rawScene : '',
+        messages: [{ role: 'model', text: initText, time: formatTimeNow() }]
       };
+      ensureRoomCharStats(state.rooms[roomId]);
       saveState();
       closeModal('createRoomModal');
-      renderChatRoomList();
       openChatRoom(roomId);
-      showToast('新しいトークルームを作成しました！');
+      showToast('新しいトークルームを作成しました');
     }
 
-    function requestDeleteCustomRoom(roomId) {
-      const room = state.rooms[roomId];
-      if (!room || !room.isCustom) return;
-      openConfirmModal('ルームを削除', '「' + (room.name || 'カスタムルーム') + '」を削除しますか？会話履歴も消去されます。', function () {
-        delete state.rooms[roomId];
-        saveState();
-        renderChatRoomList();
-        showToast('ルームを削除しました');
-      });
-    }
-
-    function openChatRoom(roomId) {
-      uiState.activeRoomId = roomId;
-      const listView = document.getElementById('chatListView');
-      const roomView = document.getElementById('chatRoomView');
-      if (listView) listView.classList.add('hidden');
-      if (roomView) roomView.classList.remove('hidden');
-      closeSuggestions();
-      renderActiveRoom();
-      // ルームを開いた初回だけ一番下を表示（返信・生成中は一切引っ張らない）
-      const container = document.getElementById('chatMessagesContainer');
-      if (container) container.scrollTop = container.scrollHeight;
-    }
-
-    function backToChatList() {
-      uiState.activeRoomId = null;
-      renderChatRoomList();
-    }
-
-    function formatRoleplayTextHtml(text, bubbleClass, isUser, showCursor) {
-      const clean = stripHiddenStatTags(text);
-      const blocks = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
-      if (!blocks.length && showCursor) {
-        return '<div class="px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-sm ' + bubbleClass + ' border"><span class="text-[11px] text-slate-400">入力中...</span><span class="streaming-cursor"></span></div>';
-      }
-      return blocks.map((block, bIdx) => {
-        const isLast = bIdx === blocks.length - 1;
-        const cursorHtml = (showCursor && isLast) ? '<span class="streaming-cursor"></span>' : '';
-        const isCorrection = (block.startsWith('｛') && block.endsWith('｝')) || (block.startsWith('{') && block.endsWith('}'));
-        if (isCorrection) {
-          return '<div class="text-[11px] text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1.5 rounded-xl my-0.5 font-medium">🛠️ ' + escapeHtml(block) + cursorHtml + '</div>';
-        }
-        const isAction = (block.startsWith('（') && block.endsWith('）')) || (block.startsWith('(') && block.endsWith(')'));
-        if (isAction) {
-          return '<div class="action-prose text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-darkcard/80 border-l-2 border-slate-300 dark:border-slate-600 px-2.5 py-1.5 rounded-r-xl my-0.5">' + escapeHtml(block) + cursorHtml + '</div>';
-        }
-        const cls = isUser
-          ? 'bg-emerald-500 text-white border border-emerald-500'
-          : (bubbleClass + ' border');
-        return '<div class="px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-sm whitespace-pre-wrap ' + cls + '">' + escapeHtml(block) + cursorHtml + '</div>';
-      }).join('');
-    }
-
-    // 表記揺れを吸収してキャラクターを特定するヘルパー
-    function resolveCharacterByName(rawName) {
-      const n = String(rawName || '').trim();
-      if (!n) return null;
-      const lower = n.toLowerCase();
-      if (n.indexOf('ずんだもん') !== -1 || lower.indexOf('zundamon') !== -1) return getChar('zundamon');
-      if (n.indexOf('あんこもん') !== -1 || lower.indexOf('ankomon') !== -1) return getChar('ankomon');
-      if (n.indexOf('イタコ') !== -1 || n.indexOf('いたこ') !== -1 || lower.indexOf('itako') !== -1) return getChar('itako');
-      if (n.indexOf('ずん子') !== -1 || n.indexOf('ずんちゃん') !== -1 || n.indexOf('ずん姉') !== -1 || lower.indexOf('zunko') !== -1) return getChar('zunko');
-      if (n.indexOf('きりたん') !== -1 || n.indexOf('きりちゃん') !== -1 || lower.indexOf('kiritan') !== -1) return getChar('kiritan');
-      if (n.indexOf('めたん') !== -1 || lower.indexOf('metan') !== -1) return getChar('metan');
-      if (n.indexOf('うさぎ') !== -1 || n.indexOf('ウサギ') !== -1 || lower.indexOf('usagi') !== -1) return getChar('usagi');
-      return state.characters.find(c => c.name === n) || null;
-    }
-
-    // 発言を【キャラクター名】および【ト書き】ごとに自動分離するパーサー
-    function parseMessageSegments(text, fallbackChar) {
-      const raw = stripHiddenStatTags(text);
-      const regex = /【([^】\n]{1,20})】/g;
+    // メッセージを【キャラ名】/【ト書き】ブロックに分離
+    function parseMessageSegments(rawText, fallbackChar) {
+      const clean = stripHiddenStatTags(rawText);
+      if (!clean) return [];
+      const regex = /【([^】]+)】/g;
       const matches = [];
       let m;
-      while ((m = regex.exec(raw)) !== null) {
-        matches.push({ index: m.index, fullLen: m[0].length, name: m[1].trim() });
+      while ((m = regex.exec(clean)) !== null) {
+        matches.push({ name: m[1].trim(), index: m.index, endIndex: regex.lastIndex });
       }
       if (!matches.length) {
-        return [{ isNarration: false, char: fallbackChar || null, displayName: fallbackChar ? fallbackChar.name : 'みんな', text: raw }];
+        return [{
+          isNarration: false,
+          char: fallbackChar,
+          displayName: fallbackChar ? fallbackChar.name : 'キャラクター',
+          text: clean
+        }];
       }
+
       const segments = [];
-      const leading = raw.slice(0, matches[0].index).trim();
-      if (leading) {
-        segments.push({ isNarration: true, char: null, displayName: 'ト書き', text: leading });
+      if (matches[0].index > 0) {
+        const prefix = clean.slice(0, matches[0].index).trim();
+        if (prefix) {
+          segments.push({ isNarration: true, char: null, displayName: 'ト書き', text: prefix });
+        }
       }
       for (let i = 0; i < matches.length; i++) {
-        const start = matches[i].index + matches[i].fullLen;
-        const end = (i + 1 < matches.length) ? matches[i + 1].index : raw.length;
-        const body = raw.slice(start, end).trim();
-        const tagName = matches[i].name;
-        if (tagName === 'ト書き' || tagName === '情景' || tagName === '地の文' || tagName === 'ナレーション') {
+        const cur = matches[i];
+        const nextIdx = (i + 1 < matches.length) ? matches[i + 1].index : clean.length;
+        const body = clean.slice(cur.endIndex, nextIdx).trim();
+        if (!body && i < matches.length - 1) continue;
+        if (cur.name === 'ト書き' || cur.name === 'ナレーション' || cur.name === '情景') {
           segments.push({ isNarration: true, char: null, displayName: 'ト書き', text: body });
         } else {
-          const resolved = resolveCharacterByName(tagName) || fallbackChar || null;
+          const foundChar = state.characters.find(c =>
+            c.name === cur.name || c.name.includes(cur.name) || cur.name.includes(c.name) || c.id === cur.name.toLowerCase()
+          ) || fallbackChar;
           segments.push({
             isNarration: false,
-            char: resolved,
-            displayName: resolved ? resolved.name : tagName,
+            char: foundChar,
+            displayName: foundChar ? foundChar.name : cur.name,
             text: body
           });
         }
@@ -2692,46 +2485,73 @@
       return segments;
     }
 
-    function updateChatActionButtons() {
-      const sendBtn = document.getElementById('btnSendChat');
-      const stopBtn = document.getElementById('btnStopChat');
-      if (sendBtn) sendBtn.classList.toggle('hidden', uiState.isGeneratingChat);
-      if (stopBtn) stopBtn.classList.toggle('hidden', !uiState.isGeneratingChat);
+    function formatRoleplayTextHtml(text, bubbleClass, isUser, showCursor) {
+      const clean = stripHiddenStatTags(text);
+      const cursor = showCursor ? '<span class="streaming-cursor"></span>' : '';
+      if (isUser) {
+        // ｛｝のAI訂正指示はシステムメモ風に表示
+        if (/^｛[\s\S]+｝$/.test(clean)) {
+          return '<div class="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 text-[11px] font-medium">' + escapeHtml(clean) + '</div>';
+        }
+        return '<div class="px-3.5 py-2 rounded-2xl rounded-tr-sm bg-emerald-500 text-white text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap shadow-sm">' + escapeHtml(clean) + '</div>';
+      }
+
+      const lines = clean.split('\n').filter(l => l.trim() !== '');
+      if (!lines.length && showCursor) {
+        return '<div class="px-3 py-2 rounded-2xl ' + bubbleClass + ' text-xs">' + cursor + '</div>';
+      }
+
+      return lines.map((line, idx) => {
+        const trimmed = line.trim();
+        const isLast = idx === lines.length - 1;
+        const tailCursor = isLast ? cursor : '';
+        if ((trimmed.startsWith('（') && trimmed.endsWith('）')) || (trimmed.startsWith('(') && trimmed.endsWith(')'))) {
+          return '<div class="action-prose text-[11px] text-slate-600 dark:text-slate-300 px-1 py-0.5">' + escapeHtml(trimmed) + tailCursor + '</div>';
+        }
+        return '<div class="px-3 py-2 rounded-2xl rounded-tl-sm text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap shadow-sm ' + bubbleClass + '">' + escapeHtml(trimmed) + tailCursor + '</div>';
+      }).join('');
     }
 
     function renderRoomAbuseBanner(room) {
       const banner = document.getElementById('roomAbuseBanner');
+      const shieldBtn = document.getElementById('roomAbuseShieldBtn');
+      const shieldText = document.getElementById('roomAbuseShieldText');
       const inputRow = document.getElementById('chatInputRow');
       const lockedNotice = document.getElementById('chatLockedNotice');
-      if (!banner || !room) return;
-      ensureRoomAbuseState(room);
+      if (!room) return;
 
-      const locked = isRoomAbuseLocked(room);
-      if (inputRow) inputRow.classList.toggle('hidden', locked);
-      if (lockedNotice) {
+      const enabled = !!(state.settings && state.settings.abuseLimitEnabled);
+      if (shieldBtn && shieldText) {
+        shieldBtn.className = enabled
+          ? 'px-2 py-1 rounded-xl text-[10px] font-bold flex items-center gap-1 transition active:scale-95 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+          : 'px-2 py-1 rounded-xl text-[10px] font-bold flex items-center gap-1 transition active:scale-95 bg-slate-200/70 dark:bg-darkelevated text-slate-500 dark:text-slate-400';
+        shieldText.textContent = enabled ? '制限ON' : '制限OFF';
+      }
+
+      ensureRoomAbuseState(room);
+      const locked = enabled && isRoomAbuseLocked(room);
+
+      if (inputRow && lockedNotice) {
         if (locked) {
+          inputRow.classList.add('hidden');
           lockedNotice.classList.remove('hidden');
-          lockedNotice.innerHTML = '🔒 このトークは虐待制限によりあと約 <b>' + formatRemainingLockTime(room.abuseLockedUntil) + '</b> ロック中です（誤爆は上の「異議申し立て」、強制解除は「キャラ設定」タブから）';
+          lockedNotice.textContent = '🔒 虐待制限によりロック中（残り約 ' + formatRemainingLockTime(room.abuseLockedUntil) + ' ／ キャラ設定タブから強制解除可能）';
         } else {
+          inputRow.classList.remove('hidden');
           lockedNotice.classList.add('hidden');
         }
       }
 
-      if (locked || room.abuseCount > 0 || room.abuseHostility > 0) {
+      if (!banner) return;
+      if (enabled && (room.abuseCount > 0 || room.abuseHostility > 0)) {
         banner.classList.remove('hidden');
-        const warnLine = room.lastAbuseWarning
-          ? '<div class="font-bold">⚠️ 警告 ' + room.abuseCount + '/3：' + escapeHtml(room.lastAbuseWarning.text) + '</div>'
-          : '<div class="font-bold">💢 キャラが深く傷つき、親の仇のように警戒しています（あと ' + room.abuseHostility + ' 往復ほど優しく接すると徐々に戻ります）</div>';
-        const appealBtn = (room.abuseCount > 0 || locked)
-          ? '<button onclick="openAppealModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-[10px] font-bold shrink-0 transition">⚖️ 誤爆の異議申し立て</button>'
-          : '';
         banner.innerHTML =
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="space-y-0.5 min-w-0">' +
-              warnLine +
-              (room.abuseHostility > 0 && !locked ? '<div class="text-[10px] opacity-85">現在「親の仇扱い」モード（残' + room.abuseHostility + '）※優しく接すると徐々に回復</div>' : '') +
+              '<div class="font-bold text-[11px]">⚠️ 警告カウント: ' + room.abuseCount + ' / 3' + (room.abuseHostility > 0 ? '（敵意モード中）' : '') + '</div>' +
+              (room.lastAbuseWarning ? '<p class="text-[11px] leading-snug">' + escapeHtml(room.lastAbuseWarning) + '</p>' : '') +
             '</div>' +
-            appealBtn +
+            '<button onclick="openAppealModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-[10px] font-bold shrink-0 transition active:scale-95">⚖️ 異議申し立て</button>' +
           '</div>';
       } else {
         banner.classList.add('hidden');
@@ -2742,60 +2562,52 @@
     function renderActiveRoom(isStreamingUpdate) {
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
+      ensureRoomCharStats(room);
+
       const members = getRoomMemberChars(room);
-      const isMulti = room.isGroup || members.length > 1;
-      const singleChar = !isMulti ? (members[0] || getChar(room.id)) : null;
+      const singleChar = members.length === 1 ? members[0] : null;
 
-      const headerAvatar = document.getElementById('roomHeaderAvatar');
-      if (headerAvatar) {
-        headerAvatar.innerHTML = singleChar ? buildCharAvatarHtml(singleChar, 'w-8 h-8', 'text-sm') : buildGroupAvatarHtml('w-8 h-8', 'text-sm');
+      if (!isStreamingUpdate) {
+        const avatarEl = document.getElementById('roomHeaderAvatar');
+        const nameEl = document.getElementById('roomHeaderName');
+        const subEl = document.getElementById('roomHeaderSub');
+        const memDot = document.getElementById('memoryBadgeDot');
+        if (avatarEl) avatarEl.innerHTML = singleChar ? buildCharAvatarHtml(singleChar, 'w-9 h-9', 'text-base') : buildGroupAvatarHtml('w-9 h-9', 'text-base');
+        if (nameEl) nameEl.textContent = room.name;
+        if (subEl) subEl.textContent = members.map(c => c.name).join('・');
+        if (memDot) memDot.classList.toggle('hidden', !(room.memory && room.memory.trim()));
+        renderRoomFairyFormBar(room);
+        renderRoomAbuseBanner(room);
       }
-      document.getElementById('roomHeaderName').textContent = room.name || (singleChar ? singleChar.name : 'グループトーク');
-      document.getElementById('roomHeaderSub').textContent = isMulti
-        ? members.map(m => m.name).join('・')
-        : (singleChar ? singleChar.shortDesc : '');
-
-      const memDot = document.getElementById('memoryBadgeDot');
-      if (memDot) memDot.classList.toggle('hidden', !(room.memory && room.memory.trim()));
-
-      updateModelBadges();
-      updateChatActionButtons();
-      renderAbuseLimitUI();
-      renderRoomAbuseBanner(room);
 
       const container = document.getElementById('chatMessagesContainer');
       if (!container) return;
-
-      // 完全手動スクロールのため、再描画前のスクロール位置を厳密に保持する
       const prevScrollTop = container.scrollTop;
-
       const defaultBubbleClass = UNIFIED_CHAR_BUBBLE_CLASS;
 
-      const html = room.messages.map((msg, idx) => {
-        const isUser = msg.role === 'user';
+      const html = (room.messages || []).map((msg, idx) => {
+        const isLastMsg = idx === room.messages.length - 1;
         const isStreamingThis = uiState.isGeneratingChat && uiState.streamingMsgIndex === idx;
-
-        const actionsHtml = isStreamingThis
-          ? '<div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-emerald-500 font-medium"><span>生成中...</span></div>'
-          : '<div class="flex items-center gap-2 mt-0.5 opacity-70 hover:opacity-100 text-[10px] text-slate-400 ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
+        const actionsHtml = !isStreamingThis
+          ? '<div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">' +
               '<span>' + escapeHtml(msg.time || '') + '</span>' +
-              '<button onclick="openMsgEditModal(' + idx + ')" class="hover:text-emerald-500">編集</button>' +
-              (!isUser && idx === room.messages.length - 1 ? '<button onclick="regenerateLastMessage()" class="hover:text-emerald-500">再生成</button>' : '') +
-              '<button onclick="deleteMessage(' + idx + ')" class="hover:text-rose-500">削除</button>' +
-            '</div>';
+              '<button onclick="openMsgEditModal(' + idx + ')" class="hover:text-emerald-500 transition">編集</button>' +
+              '<button onclick="deleteMessage(' + idx + ')" class="hover:text-rose-500 transition">削除</button>' +
+              (msg.role === 'model' && isLastMsg ? '<button onclick="regenerateLastMessage()" class="hover:text-sky-500 transition">↻ 再生成</button>' : '') +
+            '</div>'
+          : '';
 
-        if (isUser) {
+        if (msg.role === 'user') {
           return (
-            '<div class="flex justify-end">' +
-              '<div class="max-w-[84%] space-y-1">' +
-                formatRoleplayTextHtml(msg.text, defaultBubbleClass, true, false) +
-                actionsHtml +
+            '<div class="flex flex-col items-end">' +
+              '<div class="max-w-[85%] space-y-0.5">' +
+                formatRoleplayTextHtml(msg.text, '', true, false) +
               '</div>' +
+              actionsHtml +
             '</div>'
           );
         }
 
-        // 全ルーム共通で【キャラクター名】／【ト書き】ブロックに分離して表示
         const segments = parseMessageSegments(msg.text, singleChar);
         const segmentsHtml = segments.map((seg, sIdx) => {
           const isLastSeg = sIdx === segments.length - 1;
@@ -2832,12 +2644,128 @@
       }).join('');
 
       container.innerHTML = html;
+      // 手動スクロール位置を維持（勝手に下へ引っ張らない）
       container.scrollTop = prevScrollTop;
       if (!isStreamingUpdate) {
         lucide.createIcons();
       }
     }
 
+    // 妖精形態・人間形態のステータスバー表示＆ワンタップ手動切替
+    function renderRoomFairyFormBar(room) {
+      const bar = document.getElementById('roomFairyFormBar');
+      if (!bar || !room) return;
+      const members = getRoomMemberChars(room);
+      const fairies = members.filter(c => c.id === 'zundamon' || c.id === 'ankomon');
+      if (!fairies.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      ensureRoomFairyForms(room);
+      bar.classList.remove('hidden');
+      bar.innerHTML =
+        '<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">現在の姿(タップ切替):</span>' +
+        '<div class="flex items-center gap-1.5 flex-wrap justify-end">' +
+        fairies.map(c => {
+          const form = room.fairyForms[c.id] || 'human';
+          const isFairy = form === 'fairy';
+          const cls = isFairy
+            ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300';
+          return (
+            '<button onclick="toggleFairyForm(\'' + c.id + '\')" class="px-2 py-0.5 rounded-full border text-[10px] font-bold flex items-center gap-1 transition active:scale-95 ' + cls + '">' +
+              '<span>' + c.emoji + ' ' + escapeHtml(c.name) + ':</span>' +
+              '<span>' + (isFairy ? '🧚 妖精形態' : '👧 人間形態') + '</span>' +
+            '</button>'
+          );
+        }).join('') +
+        '</div>';
+    }
+
+    function toggleFairyForm(charId) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      ensureRoomFairyForms(room);
+      const next = room.fairyForms[charId] === 'fairy' ? 'human' : 'fairy';
+      room.fairyForms[charId] = next;
+      saveState();
+      renderRoomFairyFormBar(room);
+      const char = getChar(charId);
+      showToast((char ? char.name : charId) + 'を ' + (next === 'fairy' ? '🧚 妖精形態' : '👧 人間形態') + ' に切り替えました');
+    }
+
+    // チャット途中でのキャラ追加・メンバー変更モーダル
+    function openRoomMembersModal() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const currentIds = getRoomMemberChars(room).map(c => c.id);
+      const picker = document.getElementById('roomMembersPicker');
+      if (!picker) return;
+      picker.innerHTML = state.characters.map(c => {
+        const checked = currentIds.includes(c.id) ? 'checked' : '';
+        return (
+          '<label class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder cursor-pointer hover:border-emerald-500/60 transition">' +
+            '<input type="checkbox" value="' + c.id + '" ' + checked + ' class="room-edit-member-cb w-4 h-4 accent-emerald-500 rounded">' +
+            buildCharAvatarHtml(c, 'w-7 h-7', 'text-sm') +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="font-bold text-xs truncate">' + escapeHtml(c.name) + '</div>' +
+              '<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
+            '</div>' +
+          '</label>'
+        );
+      }).join('');
+      openModal('roomMembersModal');
+    }
+
+    function saveRoomMembers() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const selectedIds = Array.from(document.querySelectorAll('.room-edit-member-cb:checked')).map(cb => cb.value);
+      if (!selectedIds.length) {
+        showToast('最低1人はキャラクターを選択してください');
+        return;
+      }
+      const prevIds = getRoomMemberChars(room).map(c => c.id);
+      const addedIds = selectedIds.filter(id => !prevIds.includes(id));
+      const removedIds = prevIds.filter(id => !selectedIds.includes(id));
+
+      if (!addedIds.length && !removedIds.length) {
+        closeModal('roomMembersModal');
+        return;
+      }
+
+      room.members = selectedIds;
+      room.isGroup = selectedIds.length > 1;
+      ensureRoomCharStats(room);
+
+      const announceCb = document.getElementById('announceMemberChangeCb');
+      if (announceCb && announceCb.checked) {
+        const notes = [];
+        if (addedIds.length) {
+          const addedNames = addedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
+          notes.push(addedNames + 'がこの場に新しく合流した。');
+        }
+        if (removedIds.length) {
+          const removedNames = removedIds.map(id => { const c = getChar(id); return c ? c.name : id; }).join('、');
+          notes.push(removedNames + 'はいったんその場を離れた。');
+        }
+        room.messages.push({
+          role: 'model',
+          text: '【ト書き】\n（' + notes.join(' ') + '）',
+          time: formatTimeNow()
+        });
+      }
+
+      saveState();
+      closeModal('roomMembersModal');
+      renderActiveRoom(false);
+      showToast('参加メンバーを更新しました（現在 ' + selectedIds.length + '人）');
+    }
+
+    // =========================================================================
+    // 10. プロンプト生成・履歴要約・チャット送受信（ストリーミング対応）
+    // =========================================================================
     function buildRoomSystemInstruction(room) {
       const members = getRoomMemberChars(room);
       const memberIds = members.map(c => c.id);
@@ -2851,9 +2779,11 @@
         ? '参加:' + memberListNames + '（他キャラ登場禁止）。場面にいるメンバーで1〜15ブロック掛け合う。'
         : '1対1会話(' + (members[0] ? members[0].name : '') + ')。1〜6ブロックで返答。';
 
-      // 後半：毎回変わる情報（状態パラメータ・記憶メモ・時間帯・虐待判定）
+      // 後半：毎回変わる情報（形態・状態パラメータ・手動記憶メモ・自動要約・時間帯・虐待判定）
+      const fairyFormBlock = buildFairyFormRuleForRoom(room, memberIds);
       const dynamicStates = members.map(c => '・' + c.name + ': ' + buildCharParamsPromptBlock(c, room)).join('\n');
-      const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ】' + room.memory.trim() : '';
+      const memoryBlock = room.memory && room.memory.trim() ? '\n【記憶メモ(最優先)】' + room.memory.trim() : '';
+      const summaryBlock = room.historySummary && room.historySummary.trim() ? '\n【これまでのあらすじ(要約)】' + room.historySummary.trim() : '';
       const abuseBlock = buildAbuseRuleForRoom(room);
 
       return (
@@ -2866,210 +2796,259 @@
         staticMemberPrompts + '\n\n' +
         '--- 以下は現在の状況 ---\n' +
         buildRealtimeWorldContext(memberIds) + '\n' +
+        (fairyFormBlock ? fairyFormBlock + '\n' : '') +
         '【現在のパラメータ】\n' + dynamicStates +
         memoryBlock +
+        summaryBlock +
         (abuseBlock ? '\n' + abuseBlock : '')
       );
     }
 
+    const RECENT_KEEP_COUNT = 8;
+    const SUMMARY_BATCH_THRESHOLD = 6;
+    let isSummarizingHistory = false;
+
     function buildChatContents(room, excludeLastEmpty) {
       const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
-      // 入力トークン節約のため直近10件に最適化
-      return list.slice(-10).map(m => ({
+      const limit = (room.historySummary && room.historySummary.trim()) ? RECENT_KEEP_COUNT : 10;
+      return list.slice(-limit).map(m => ({
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: stripHiddenStatTags(m.text) }]
       }));
     }
 
+    async function maybeUpdateRoomSummary(room, isManual) {
+      if (!room || isSummarizingHistory) return false;
+      const total = room.messages.length;
+      const keepStart = Math.max(0, total - RECENT_KEEP_COUNT);
+      const already = Math.min(room.summarizedCount || 0, keepStart);
+      const pendingCount = keepStart - already;
+      if (!isManual && pendingCount < SUMMARY_BATCH_THRESHOLD) return false;
+      if (pendingCount <= 0) {
+        if (isManual) showToast('新しく要約する古い会話はまだありません');
+        return false;
+      }
+
+      isSummarizingHistory = true;
+      try {
+        const chunk = room.messages.slice(already, keepStart).map(m => {
+          const speaker = m.role === 'user' ? state.userProfile.name : 'キャラ';
+          return speaker + ': ' + stripHiddenStatTags(m.text).replace(/\s+/g, ' ').slice(0, 220);
+        }).join('\n');
+
+        const prompt =
+          (room.historySummary ? '【既存の要約】\n' + room.historySummary + '\n\n' : '') +
+          '【新しく追加された古い会話】\n' + chunk + '\n\n' +
+          '上記を統合し、今後の会話に必要な重要事項（現在の場所・約束・出来事・人間関係の変化・誰が出かけたか等）だけを箇条書きで250文字以内に簡潔に要約してください。些細な雑談は省くこと。';
+
+        const summaryText = await callGeminiAPI(
+          [{ role: 'user', parts: [{ text: prompt }] }],
+          '会話履歴を簡潔に要約するアシスタントです。余計な前置きは書かず要約本文のみ出力してください。',
+          null,
+          'history_summary',
+          'gemini-3.8-flash'
+        );
+
+        if (summaryText && summaryText.trim()) {
+          room.historySummary = summaryText.trim();
+          room.summarizedCount = keepStart;
+          saveState();
+          if (isManual) showToast('過去の会話を要約してトークンを最適化しました');
+          return true;
+        }
+      } catch (e) {
+        if (isManual) showToast('要約の更新に失敗しました');
+      } finally {
+        isSummarizingHistory = false;
+      }
+      return false;
+    }
+
+    async function manualUpdateRoomSummary() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const btn = document.getElementById('btnManualSummarize');
+      if (btn) { btn.disabled = true; btn.textContent = '要約中...'; }
+      await maybeUpdateRoomSummary(room, true);
+      if (btn) { btn.disabled = false; btn.textContent = '今すぐ要約更新'; }
+      const sumTa = document.getElementById('historySummaryTextarea');
+      const metaEl = document.getElementById('historySummaryMeta');
+      if (sumTa) sumTa.value = room.historySummary || '';
+      if (metaEl) metaEl.textContent = '要約済みメッセージ数: ' + (room.summarizedCount || 0) + '件 / 全' + room.messages.length + '件（直近' + RECENT_KEEP_COUNT + '件は全文保持）';
+    }
+
+    function setChatGeneratingUI(isGen) {
+      uiState.isGeneratingChat = isGen;
+      const sendBtn = document.getElementById('btnSendChat');
+      const stopBtn = document.getElementById('btnStopChat');
+      if (sendBtn) sendBtn.classList.toggle('hidden', isGen);
+      if (stopBtn) stopBtn.classList.toggle('hidden', !isGen);
+    }
+
     function stopStreamingChat() {
       if (uiState.abortController) {
-        uiState.abortController.abort();
+        try { uiState.abortController.abort(); } catch (e) {}
+        uiState.abortController = null;
       }
+      setChatGeneratingUI(false);
+      uiState.streamingMsgIndex = null;
+      renderActiveRoom(false);
+      showToast('生成を停止しました');
     }
 
-    async function sendChatMessage() {
-      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
+    async function sendChatMessage(overrideText) {
       const room = state.rooms[uiState.activeRoomId];
-      if (isRoomAbuseLocked(room)) {
-        showToast('このトークは現在制限中です（設定タブから強制解除できます）');
+      if (!room || uiState.isGeneratingChat) return;
+      if (state.settings && state.settings.abuseLimitEnabled && isRoomAbuseLocked(room)) {
+        showToast('このトークルームは虐待制限によりロック中です');
         return;
       }
-      const input = document.getElementById('chatInput');
-      const text = (input.value || '').trim();
+
+      const ta = document.getElementById('chatInput');
+      const text = typeof overrideText === 'string' ? overrideText.trim() : (ta ? ta.value.trim() : '');
       if (!text) return;
 
-      room.messages.push({ role: 'user', text: text, time: formatTimeNow() });
-      input.value = '';
-      autoResizeTextarea(input);
+      markUserActivity();
       closeSuggestions();
-      recordUserActivity();
+      room.messages.push({ role: 'user', text: text, time: formatTimeNow() });
+      if (ta && typeof overrideText !== 'string') {
+        ta.value = '';
+        ta.style.height = 'auto';
+      }
       saveState();
-
-      await fetchAiReplyForRoom(room, null);
-    }
-
-    async function continueNarration() {
-      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
-      const room = state.rooms[uiState.activeRoomId];
-      if (isRoomAbuseLocked(room)) {
-        showToast('このトークは現在制限中です');
-        return;
-      }
-      recordUserActivity();
-      await fetchAiReplyForRoom(room, '（ユーザーは静かに見守っている。場面にいるキャラクターたちの自然な掛け合いやト書きを続けてください）');
-    }
-
-    async function triggerHappening() {
-      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
-      const room = state.rooms[uiState.activeRoomId];
-      if (isRoomAbuseLocked(room)) {
-        showToast('このトークは現在制限中です');
-        return;
-      }
-      recordUserActivity();
-      await fetchAiReplyForRoom(
-        room,
-        '（ここでキャラ側から能動的に大きめのアクションやハプニングを起こして物語を大きく動かしてください。例：黙って外へ冒険に出る、きりたんが妖精達を煽ったり耳を引っ張ったり脅かして妖精にしたりしていじめる、ずん子が大量のずんだ餅を作り始める、突発的な事件や提案など。その場にいるメンバーだけで自由に展開すること）'
-      );
-    }
-
-    async function fetchAiReplyForRoom(room, extraUserInstruction) {
-      uiState.isGeneratingChat = true;
-      uiState.abortController = new AbortController();
-
-      // ストリーミング先の空メッセージを先に追加
-      room.messages.push({ role: 'model', text: '', time: formatTimeNow() });
-      const msgIdx = room.messages.length - 1;
-      uiState.streamingMsgIndex = msgIdx;
       renderActiveRoom(false);
+      await fetchAiReplyForRoom(room);
+    }
 
-      const contents = buildChatContents(room, true);
-      if (extraUserInstruction) {
-        contents.push({ role: 'user', parts: [{ text: extraUserInstruction }] });
-      }
+    async function fetchAiReplyForRoom(room) {
+      if (!room || uiState.isGeneratingChat) return;
+      setChatGeneratingUI(true);
+      const placeholder = { role: 'model', text: '', time: formatTimeNow() };
+      room.messages.push(placeholder);
+      uiState.streamingMsgIndex = room.messages.length - 1;
+      uiState.abortController = new AbortController();
+      renderActiveRoom(true);
 
       try {
-        const finalText = await callGeminiStreamAPI(
+        const sysPrompt = buildRoomSystemInstruction(room);
+        const contents = buildChatContents(room, true);
+        let lastRenderTs = 0;
+
+        const fullText = await callGeminiStreamAPI(
           contents,
-          buildRoomSystemInstruction(room),
-          function (partialText) {
-            room.messages[msgIdx].text = partialText;
-            renderActiveRoom(true);
+          sysPrompt,
+          (accText) => {
+            placeholder.text = accText;
+            const now = Date.now();
+            if (now - lastRenderTs > 60) {
+              lastRenderTs = now;
+              renderActiveRoom(true);
+            }
           },
-          uiState.abortController.signal
+          uiState.abortController.signal,
+          'chat_reply'
         );
-        const abuseLevel = applyStatTagsFromText(finalText, room);
-        room.messages[msgIdx].text = stripHiddenStatTags(finalText);
-        if (!room.messages[msgIdx].text) {
-          room.messages.pop();
-        }
-        if (abuseLevel > 0 && room.lastAbuseWarning) {
-          showToast(abuseLevel >= 3 ? '⚠️ 警告3回目：このトークは3時間制限されました' : '⚠️ 虐待警告 ' + abuseLevel + '/3 がカウントされました');
-        }
+
+        placeholder.text = stripHiddenStatTags(fullText);
+        const abuseLevel = applyStatTagsFromText(fullText, room);
         saveState();
+        if (abuseLevel > 0) {
+          showToast(abuseLevel >= 3 ? '⚠️ 3回目の警告：このトークが3時間ロックされました' : '⚠️ 虐待警告（' + abuseLevel + '/3）');
+        }
+        // 裏で古い履歴の自動要約チェック
+        maybeUpdateRoomSummary(room, false);
       } catch (e) {
         if (e && e.name === 'AbortError') {
-          room.messages[msgIdx].text = stripHiddenStatTags(room.messages[msgIdx].text);
-          if (!room.messages[msgIdx].text) {
-            room.messages.pop();
-          }
+          placeholder.text = stripHiddenStatTags(placeholder.text) || '（生成を中断しました）';
           saveState();
-          showToast('生成を停止しました');
         } else {
-          if (!room.messages[msgIdx].text.trim()) {
-            room.messages.pop();
-          }
-          showToast('応答の生成に失敗しました。API設定を確認してください');
+          room.messages.pop();
+          showToast('返答の生成に失敗しました: ' + (e.message || '通信エラー'));
         }
       } finally {
-        uiState.isGeneratingChat = false;
         uiState.abortController = null;
         uiState.streamingMsgIndex = null;
+        setChatGeneratingUI(false);
         renderActiveRoom(false);
       }
     }
 
-    async function regenerateLastMessage() {
-      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room.messages.length || room.messages[room.messages.length - 1].role !== 'model') return;
-      room.messages.pop();
-      saveState();
-      await fetchAiReplyForRoom(room, null);
-    }
-
-    function deleteMessage(idx) {
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room) return;
-      room.messages.splice(idx, 1);
-      saveState();
-      renderActiveRoom();
-      showToast('メッセージを削除しました');
-    }
-
     function insertActionBrackets() {
-      const input = document.getElementById('chatInput');
-      if (!input) return;
-      const start = input.selectionStart || 0;
-      const end = input.selectionEnd || 0;
-      const val = input.value;
-      input.value = val.slice(0, start) + '（）' + val.slice(end);
-      input.focus();
-      input.setSelectionRange(start + 1, start + 1);
-      autoResizeTextarea(input);
+      const ta = document.getElementById('chatInput');
+      if (!ta) return;
+      const pos = ta.selectionStart || ta.value.length;
+      ta.value = ta.value.slice(0, pos) + '（）' + ta.value.slice(pos);
+      ta.focus();
+      ta.setSelectionRange(pos + 1, pos + 1);
+      autoResizeTextarea(ta);
     }
 
     function insertCorrectionBrackets() {
-      const input = document.getElementById('chatInput');
-      if (!input) return;
-      const start = input.selectionStart || 0;
-      const end = input.selectionEnd || 0;
-      const val = input.value;
-      input.value = val.slice(0, start) + '｛｝' + val.slice(end);
-      input.focus();
-      input.setSelectionRange(start + 1, start + 1);
-      autoResizeTextarea(input);
+      const ta = document.getElementById('chatInput');
+      if (!ta) return;
+      const pos = ta.selectionStart || ta.value.length;
+      ta.value = ta.value.slice(0, pos) + '｛｝' + ta.value.slice(pos);
+      ta.focus();
+      ta.setSelectionRange(pos + 1, pos + 1);
+      autoResizeTextarea(ta);
     }
 
     function autoResizeTextarea(el) {
+      if (!el) return;
       el.style.height = 'auto';
       el.style.height = Math.min(el.scrollHeight, 112) + 'px';
     }
 
+    function continueNarration() {
+      sendChatMessage('（そのまま会話と行動の続きを見守る）');
+    }
+
+    function triggerHappening() {
+      sendChatMessage('（突然、キャラたちの誰かが大きなアクションや突発的なハプニング・騒動を起こして物語が大きく動き出す！）');
+    }
+
+    let currentSuggestions = [];
     async function generateReplySuggestions() {
-      if (uiState.isGeneratingChat || !uiState.activeRoomId) return;
       const room = state.rooms[uiState.activeRoomId];
+      if (!room || uiState.isGeneratingChat) return;
+      markUserActivity();
       const panel = document.getElementById('suggestionsPanel');
       const list = document.getElementById('suggestionsList');
-      panel.classList.remove('hidden');
-      list.innerHTML = '<div class="text-xs text-slate-400 py-1">返信候補を考え中...</div>';
+      if (panel && list) {
+        panel.classList.remove('hidden');
+        list.innerHTML = '<div class="text-[11px] text-slate-400 py-1">返信候補を考えています...</div>';
+      }
 
       try {
         const schema = {
-          type: 'ARRAY',
-          items: { type: 'STRING' }
+          type: 'OBJECT',
+          properties: {
+            suggestions: { type: 'ARRAY', items: { type: 'STRING' } }
+          },
+          required: ['suggestions']
         };
-        const recent = room.messages.slice(-6).map(m => (m.role === 'user' ? 'ユーザー: ' : 'キャラ: ') + m.text).join('\n');
-        const prompt = '以下のロールプレイ会話に続く、ユーザー側の魅力的な返信候補（行動描写（ ）＋セリフ「 」）を異なるニュアンスで3つJSON配列で提案してください。\n\n' + recent;
-        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ロールプレイの返信候補を提案するアシスタントです。', schema);
-        const arr = JSON.parse(raw);
-
-        list.innerHTML = (Array.isArray(arr) ? arr.slice(0, 3) : []).map((text, i) => {
-          return '<button data-sug-idx="' + i + '" class="w-full text-left p-2 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-xs leading-snug transition">' + escapeHtml(text) + '</button>';
-        }).join('');
-
-        list.querySelectorAll('button').forEach((btn, i) => {
-          btn.onclick = function () {
-            const input = document.getElementById('chatInput');
-            input.value = arr[i];
-            autoResizeTextarea(input);
-            closeSuggestions();
-            input.focus();
-          };
-        });
+        const recent = room.messages.slice(-4).map(m => (m.role === 'user' ? state.userProfile.name : 'キャラ') + ': ' + stripHiddenStatTags(m.text).slice(0, 120)).join('\n');
+        const prompt = '直近の会話:\n' + recent + '\n\n' + state.userProfile.name + 'の次の返信候補を、雰囲気の違う3パターン（優しい／ツッコミ・イタズラ／行動描写付き）で各35字以内のJSON配列で出力せよ。';
+        const raw = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], 'ロールプレイの返信候補アシスタント。JSONのみ出力。', schema, 'reply_suggestions', 'gemini-3.8-flash');
+        const parsed = JSON.parse(raw);
+        currentSuggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : [];
+        if (list) {
+          list.innerHTML = currentSuggestions.map((s, i) =>
+            '<button onclick="applySuggestion(' + i + ')" class="w-full text-left px-3 py-1.5 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-amber-500 text-xs transition">' + escapeHtml(s) + '</button>'
+          ).join('') || '<div class="text-[11px] text-slate-400">候補を作成できませんでした</div>';
+        }
       } catch (e) {
-        list.innerHTML = '<div class="text-xs text-rose-500 py-1">候補の生成に失敗しました</div>';
+        if (list) list.innerHTML = '<div class="text-[11px] text-rose-400">候補の取得に失敗しました</div>';
       }
+    }
+
+    function applySuggestion(idx) {
+      const ta = document.getElementById('chatInput');
+      if (!ta || !currentSuggestions[idx]) return;
+      ta.value = currentSuggestions[idx];
+      autoResizeTextarea(ta);
+      ta.focus();
+      closeSuggestions();
     }
 
     function closeSuggestions() {
@@ -3077,397 +3056,87 @@
       if (panel) panel.classList.add('hidden');
     }
 
-    // =========================================================================
-    // 9. 設定・キャラクター編集・モデル切替タブ
-    // =========================================================================
-    function renderModelSelector() {
-      const grid = document.getElementById('modelSelectorGrid');
-      if (!grid) return;
-      const currentId = getSelectedModelId();
-      grid.innerHTML = AVAILABLE_MODELS.map(m => {
-        const active = m.id === currentId;
-        const cls = active
-          ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40'
-          : 'border-slate-200 dark:border-darkborder bg-white dark:bg-darkbg hover:border-emerald-500/50';
-        return (
-          '<button onclick="selectModel(\'' + m.id + '\')" class="text-left p-2.5 rounded-xl border transition active:scale-[0.99] ' + cls + '">' +
-            '<div class="flex items-center justify-between gap-1.5">' +
-              '<span class="font-bold text-xs truncate">' + escapeHtml(m.label) + '</span>' +
-              '<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold shrink-0 ' + (active ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-600 dark:text-slate-300') + '">' + escapeHtml(m.badge) + '</span>' +
-            '</div>' +
-            '<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">' + escapeHtml(m.desc) + '</p>' +
-          '</button>'
-        );
-      }).join('');
-    }
-
-    function renderSettingsTab() {
-      const nameEl = document.getElementById('settingUserName');
-      const personaEl = document.getElementById('settingUserPersona');
-      const apiKeyEl = document.getElementById('settingApiKey');
-      const userPreview = document.getElementById('settingUserAvatarPreview');
-
-      if (nameEl) nameEl.value = state.userProfile.name || 'マスター';
-      if (personaEl) personaEl.value = state.userProfile.persona || '';
-      if (apiKeyEl) apiKeyEl.value = localStorage.getItem(API_KEY_STORAGE) || '';
-      if (userPreview) userPreview.innerHTML = buildUserAvatarHtml('w-14 h-14', 'text-lg');
-
-      const listEl = document.getElementById('charSettingsList');
-      if (listEl) {
-        listEl.innerHTML = state.characters.map(c => {
-          const resetBtnHtml = c.avatarImage
-            ? '<button onclick="resetCharAvatar(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-slate-200/70 dark:bg-darkbg hover:bg-rose-500/15 hover:text-rose-500 text-[11px] font-medium transition shrink-0">絵文字に戻す</button>'
-            : '';
-          return (
-            '<div class="bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-3 space-y-2.5">' +
-              '<div class="flex items-center justify-between gap-2.5">' +
-                '<div class="flex items-center gap-2.5 min-w-0">' +
-                  buildCharAvatarHtml(c, 'w-11 h-11', 'text-lg') +
-                  '<div class="min-w-0">' +
-                    '<div class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(c.name) + '</div>' +
-                    '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="flex items-center gap-1.5 shrink-0">' +
-                  '<button onclick="openStatusModalForChar(\'' + c.id + '\', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition">状態</button>' +
-                  '<button onclick="openCharEditModal(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-semibold transition">設定編集</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="flex items-center gap-2">' +
-                '<label class="flex-1 py-1.5 px-3 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">' +
-                  '<i data-lucide="image" class="w-3.5 h-3.5 text-emerald-500"></i>' +
-                  '<span>アイコン画像を設定</span>' +
-                  '<input type="file" accept="image/*" class="hidden" onchange="handleCharAvatarUpload(\'' + c.id + '\', event)">' +
-                '</label>' +
-                resetBtnHtml +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      renderModelSelector();
-      renderAutoContactToggle();
-      renderAbuseLimitUI();
-      updateModelBadges();
-      lucide.createIcons();
-    }
-
-    // =========================================================================
-    // 9.5. キャラクター状態・パラメータ確認＆手動調整モーダル（ルーム独立対応）
-    // =========================================================================
-    function openRoomStatusModal() {
+    function regenerateLastMessage() {
       const room = state.rooms[uiState.activeRoomId];
-      if (!room) return;
-      ensureRoomCharStats(room);
-      const members = getRoomMemberChars(room);
-      const firstId = members.length ? members[0].id : 'zundamon';
-      uiState.statusModalRoomId = room.id;
-      uiState.statusModalCharId = firstId;
-      renderStatusModal();
-      openModal('statusModal');
-    }
-
-    function openStatusModalForChar(charId, keepRoomScope) {
-      if (!keepRoomScope) {
-        uiState.statusModalRoomId = null;
-      }
-      uiState.statusModalCharId = charId || 'zundamon';
-      renderStatusModal();
-      openModal('statusModal');
-    }
-
-    function renderStatusModal() {
-      const tabsEl = document.getElementById('statusCharTabs');
-      const bodyEl = document.getElementById('statusModalBody');
-      if (!tabsEl || !bodyEl) return;
-
-      const scopedRoom = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
-      const targetChars = scopedRoom ? getRoomMemberChars(scopedRoom) : state.characters;
-      if (!targetChars.some(c => c.id === uiState.statusModalCharId) && targetChars.length) {
-        uiState.statusModalCharId = targetChars[0].id;
-      }
-
-      tabsEl.innerHTML = targetChars.map(c => {
-        const active = c.id === uiState.statusModalCharId;
-        const cls = active
-          ? 'bg-emerald-500 text-white border-emerald-500'
-          : 'bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-darkborder';
-        return '<button onclick="openStatusModalForChar(\'' + c.id + '\', ' + (scopedRoom ? 'true' : 'false') + ')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold shrink-0 transition ' + cls + '">' + c.emoji + ' ' + escapeHtml(c.name) + '</button>';
-      }).join('');
-
-      const char = getChar(uiState.statusModalCharId) || targetChars[0] || state.characters[0];
-      if (!char) return;
-      const ds = getRoomCharStats(scopedRoom, char.id);
-      const fp = char.fixedParams || DEFAULT_FIXED_PARAMS[char.id] || {};
-
-      const scopeBanner = scopedRoom
-        ? '<div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">📌 「' + escapeHtml(scopedRoom.name || char.name) + '」専用の状態（他のトークには影響しません）</div>'
-        : '<div class="px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 text-[11px] text-sky-700 dark:text-sky-300 font-semibold">🌐 SNS共通の状態パラメータ（各トークルームの状態は独立しています）</div>';
-
-      const dynamicHtml = DYNAMIC_STAT_GROUPS.map(group => {
-        const rows = group.keys.map(key => {
-          const val = typeof ds[key] === 'number' ? ds[key] : 50;
-          return (
-            '<div class="space-y-1">' +
-              '<div class="flex items-center justify-between text-[11px]">' +
-                '<span class="font-medium">' + escapeHtml(key) + '</span>' +
-                '<span id="statVal_' + key + '" class="font-bold text-emerald-600 dark:text-emerald-400">' + val + '</span>' +
-              '</div>' +
-              '<input type="range" min="0" max="100" value="' + val + '" oninput="updateCharDynamicStat(\'' + char.id + '\', \'' + key + '\', this.value)" class="w-full h-1.5 accent-emerald-500 cursor-pointer">' +
-            '</div>'
-          );
-        }).join('');
-        return (
-          '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">' +
-            '<div class="font-bold text-xs text-slate-700 dark:text-slate-200">変動：' + escapeHtml(group.title) + '（スライダーで調整可）</div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">' + rows + '</div>' +
-          '</div>'
-        );
-      }).join('');
-
-      const fixedHtml = FIXED_PARAM_KEYS.map(item => {
-        const val = typeof fp[item.key] === 'number' ? fp[item.key] : 50;
-        return (
-          '<div class="flex items-center justify-between gap-2 text-[11px]">' +
-            '<span class="text-slate-600 dark:text-slate-300 shrink-0">' + escapeHtml(item.label) + '</span>' +
-            '<div class="flex-1 h-1.5 bg-slate-200 dark:bg-darkelevated rounded-full overflow-hidden">' +
-              '<div class="h-full bg-indigo-500 rounded-full" style="width:' + val + '%"></div>' +
-            '</div>' +
-            '<span class="w-7 text-right font-bold text-slate-700 dark:text-slate-200">' + val + '</span>' +
-          '</div>'
-        );
-      }).join('');
-
-      bodyEl.innerHTML =
-        scopeBanner +
-        dynamicHtml +
-        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">' +
-          '<div class="font-bold text-xs text-slate-700 dark:text-slate-200">固定・性格パラメータ（16項目）</div>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">' + fixedHtml + '</div>' +
-        '</div>';
-    }
-
-    function updateCharDynamicStat(charId, key, val) {
-      const scopedRoom = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
-      const targetStats = getRoomCharStats(scopedRoom, charId);
-      if (!targetStats) return;
-      const num = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
-      targetStats[key] = num;
-      const label = document.getElementById('statVal_' + key);
-      if (label) label.textContent = num;
-      saveState();
-    }
-
-    function resetSelectedCharDynamicStats() {
-      const char = getChar(uiState.statusModalCharId);
-      if (!char) return;
-      const scopedRoom = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
-      if (scopedRoom) {
-        ensureRoomCharStats(scopedRoom);
-        scopedRoom.charStats[char.id] = createDefaultDynamicStats(char.id);
-      } else {
-        char.dynamicStats = createDefaultDynamicStats(char.id);
-      }
-      saveState();
-      renderStatusModal();
-      showToast(char.name + 'の状態パラメータを初期値に戻しました');
-    }
-
-    function saveUserSettings() {
-      const nameInput = (document.getElementById('settingUserName').value || '').trim();
-      const personaInput = (document.getElementById('settingUserPersona').value || '').trim();
-      state.userProfile.name = nameInput || 'マスター';
-      state.userProfile.persona = personaInput || 'ずん子やみんなと仲の良い友達。';
-      saveState();
-      renderMentionChips();
-      renderSettingsTab();
-      showToast('プロフィールを保存しました');
-    }
-
-    async function handleUserAvatarUpload(event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      try {
-        const dataUrl = await resizeImageToDataUrl(file, 160, 0.82);
-        state.userProfile.avatarImage = dataUrl;
+      if (!room || uiState.isGeneratingChat || !room.messages.length) return;
+      if (room.messages[room.messages.length - 1].role === 'model') {
+        room.messages.pop();
         saveState();
-        renderSettingsTab();
-        renderTimeline();
-        showToast('自分のアイコン画像を設定しました');
-      } catch (e) {
-        showToast('画像の読み込みに失敗しました');
-      } finally {
-        event.target.value = '';
+        renderActiveRoom(false);
+        fetchAiReplyForRoom(room);
       }
     }
 
-    function resetUserAvatar() {
-      state.userProfile.avatarImage = null;
+    function deleteMessage(idx) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room || !room.messages[idx]) return;
+      room.messages.splice(idx, 1);
+      if (room.summarizedCount > room.messages.length) room.summarizedCount = 0;
       saveState();
-      renderSettingsTab();
-      renderTimeline();
-      showToast('初期アイコンに戻しました');
+      renderActiveRoom(false);
+      showToast('メッセージを削除しました');
     }
 
-    async function handleCharAvatarUpload(charId, event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      const char = getChar(charId);
-      if (!char) return;
-      try {
-        const dataUrl = await resizeImageToDataUrl(file, 160, 0.82);
-        char.avatarImage = dataUrl;
-        saveState();
-        renderSettingsTab();
-        renderTimeline();
-        if (uiState.activeTab === 'chat') {
-          if (uiState.activeRoomId) renderActiveRoom();
-          else renderChatRoomList();
-        }
-        showToast(char.name + 'のアイコン画像を設定しました');
-      } catch (e) {
-        showToast('画像の読み込みに失敗しました');
-      } finally {
-        event.target.value = '';
-      }
+    function openMsgEditModal(idx) {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room || !room.messages[idx]) return;
+      uiState.editingMsgIndex = idx;
+      const ta = document.getElementById('msgEditTextarea');
+      if (ta) ta.value = room.messages[idx].text || '';
+      openModal('msgEditModal');
     }
 
-    function resetCharAvatar(charId) {
-      const char = getChar(charId);
-      if (!char) return;
-      char.avatarImage = null;
+    function saveMsgEdit() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room || uiState.editingMsgIndex === null || !room.messages[uiState.editingMsgIndex]) return;
+      const val = (document.getElementById('msgEditTextarea').value || '').trim();
+      if (!val) return;
+      room.messages[uiState.editingMsgIndex].text = val;
       saveState();
-      renderSettingsTab();
-      renderTimeline();
-      if (uiState.activeTab === 'chat') {
-        if (uiState.activeRoomId) renderActiveRoom();
-        else renderChatRoomList();
-      }
-      showToast(char.name + 'のアイコンを絵文字に戻しました');
-    }
-
-    function saveApiKeySetting() {
-      const val = (document.getElementById('settingApiKey').value || '').trim();
-      if (val) {
-        localStorage.setItem(API_KEY_STORAGE, val);
-        showToast('カスタムAPIキーを保存しました');
-      } else {
-        localStorage.removeItem(API_KEY_STORAGE);
-        showToast('カスタムAPIキーをクリアしました');
-      }
-    }
-
-    function exportJsonData() {
-      try {
-        const json = JSON.stringify(state, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'zunzun_talk_sns_backup_' + new Date().toISOString().slice(0, 10) + '.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('バックアップJSONを書き出しました');
-      } catch (e) {
-        showToast('エクスポートに失敗しました');
-      }
-    }
-
-    function importJsonData(event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-          loadState();
-          saveState();
-          renderSettingsTab();
-          renderTimeline();
-          updateNotificationBadge();
-          showToast('バックアップを読み込みました！');
-        } catch (err) {
-          showToast('JSONの読み込みに失敗しました');
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function requestResetAllData() {
-      openConfirmModal('全データ初期化', 'すべてのチャット履歴・SNS投稿・アイコン・キャラ設定を初期状態に戻します。よろしいですか？', function () {
-        localStorage.removeItem(STORAGE_KEY);
-        state = createDefaultState();
-        applyTimeBasedStatDrift();
-        saveState();
-        uiState.activeRoomId = null;
-        updateNotificationBadge();
-        switchMainTab('timeline');
-        showToast('すべてのデータを初期状態に戻しました');
-      });
+      closeModal('msgEditModal');
+      renderActiveRoom(false);
+      showToast('メッセージを更新しました');
     }
 
     function requestResetRoom() {
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
-      openConfirmModal('このトークをリセット', '「' + (room.name || 'このルーム') + '」の会話履歴を初期状態に戻しますか？（記憶メモは維持されます）', function () {
+      showConfirmModal('このトークをリセット', '「' + room.name + '」の会話履歴と要約を初期状態に戻しますか？', () => {
         const members = getRoomMemberChars(room);
-        if (room.id === 'group') {
-          room.messages = [{
+        const first = members[0];
+        room.messages = [
+          {
             role: 'model',
-            text: '【ずんだもん】\n（枝豆耳をピコピコ揺らしながら駆け寄ってくる）\n\n「あ、マスター来たのだ！今日はめたんもうさぎも来てるのだ！」\n\n【東北ずん子】\n（ずんだ餅のお盆をニコニコと差し出す）\n\n「ちょうどできたてだよ！みんなで食べよう！」',
+            text: first ? '【' + first.name + '】\n' + first.greeting : '【ト書き】\n（トークをリセットしました）',
             time: formatTimeNow()
-          }];
-        } else if (members.length === 1) {
-          room.messages = [{
-            role: 'model',
-            text: '【' + members[0].name + '】\n' + (members[0].greeting || '「やっほー！」'),
-            time: formatTimeNow()
-          }];
-        } else if (members.length > 1) {
-          room.messages = [{
-            role: 'model',
-            text: '【' + members[0].name + '】\n' + (members[0].greeting || '「みんな集まったね！」'),
-            time: formatTimeNow()
-          }];
-        } else {
-          room.messages = [];
-        }
-        room.charStats = createRoomCharStatsMap(members.map(m => m.id));
+          }
+        ];
+        room.historySummary = '';
+        room.summarizedCount = 0;
+        room.charStats = createRoomCharStatsMap(members.map(c => c.id));
         room.abuseCount = 0;
         room.abuseHostility = 0;
         room.abuseLockedUntil = null;
         room.lastAbuseWarning = null;
+        room.fairyForms = { zundamon: 'human', ankomon: 'human' };
         saveState();
-        renderActiveRoom();
-        showToast('トーク履歴とこのルームの状態をリセットしました');
+        renderActiveRoom(false);
+        showToast('トークをリセットしました');
       });
     }
 
     // =========================================================================
-    // 10. モーダル・トースト・初期化
+    // 11. 記憶メモ・虐待制限・異議申し立て・ステータスモーダル
     // =========================================================================
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
     function openMemoryModal() {
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
-      document.getElementById('memoryTextarea').value = room.memory || '';
+      const ta = document.getElementById('memoryTextarea');
+      const sumTa = document.getElementById('historySummaryTextarea');
+      const metaEl = document.getElementById('historySummaryMeta');
+      if (ta) ta.value = room.memory || '';
+      if (sumTa) sumTa.value = room.historySummary || '';
+      if (metaEl) metaEl.textContent = '要約済みメッセージ数: ' + (room.summarizedCount || 0) + '件 / 全' + room.messages.length + '件（直近' + RECENT_KEEP_COUNT + '件は全文保持）';
       openModal('memoryModal');
     }
 
@@ -3475,17 +3144,441 @@
       const room = state.rooms[uiState.activeRoomId];
       if (!room) return;
       room.memory = (document.getElementById('memoryTextarea').value || '').trim();
+      const sumTa = document.getElementById('historySummaryTextarea');
+      if (sumTa) {
+        room.historySummary = (sumTa.value || '').trim();
+      }
       saveState();
       closeModal('memoryModal');
-      renderActiveRoom();
-      showToast('記憶メモを保存しました');
+      renderActiveRoom(false);
+      showToast('記憶メモと要約を保存しました');
+    }
+
+    function toggleAbuseLimit() {
+      if (!state.settings) state.settings = {};
+      state.settings.abuseLimitEnabled = !state.settings.abuseLimitEnabled;
+      saveState();
+      if (uiState.activeRoomId && state.rooms[uiState.activeRoomId]) {
+        renderRoomAbuseBanner(state.rooms[uiState.activeRoomId]);
+      }
+      renderSettingsTab();
+      showToast('キャラへの虐待制限を ' + (state.settings.abuseLimitEnabled ? 'ON' : 'OFF') + ' にしました');
+    }
+
+    function forceUnlockRoom(roomId) {
+      const room = state.rooms[roomId];
+      if (!room) return;
+      room.abuseLockedUntil = null;
+      room.abuseCount = 0;
+      room.abuseHostility = 0;
+      room.lastAbuseWarning = null;
+      saveState();
+      renderLockedRoomsManager();
+      if (uiState.activeRoomId === roomId) renderRoomAbuseBanner(room);
+      showToast('「' + room.name + '」のロックを無理やり解除しました');
+    }
+
+    function openAppealModal() {
+      const ta = document.getElementById('appealExcuseTextarea');
+      if (ta) ta.value = '';
+      openModal('appealModal');
+    }
+
+    async function submitAbuseAppeal() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      const excuse = (document.getElementById('appealExcuseTextarea').value || '').trim();
+      if (!excuse) {
+        showToast('言い訳・事情を入力してください');
+        return;
+      }
+      ensureRoomAbuseState(room);
+      room.abuseCount = Math.max(0, room.abuseCount - 1);
+      room.abuseHostility = Math.max(0, room.abuseHostility - 2);
+      if (room.abuseCount < 3) room.abuseLockedUntil = null;
+      if (room.abuseCount === 0) room.lastAbuseWarning = null;
+      saveState();
+      closeModal('appealModal');
+      renderRoomAbuseBanner(room);
+      showToast('異議申し立てを受理しました（警告-1）');
+      await sendChatMessage('｛異議申し立て：さっきのは虐待のつもりではなく誤解だった。以下の言い訳を聞いて自然に反応すること｝\n「' + excuse + '」');
+    }
+
+    function openRoomStatusModal() {
+      const room = state.rooms[uiState.activeRoomId];
+      if (!room) return;
+      uiState.statusModalRoomId = room.id;
+      const members = getRoomMemberChars(room);
+      uiState.statusModalCharId = members[0] ? members[0].id : 'zundamon';
+      renderStatusModal();
+      openModal('statusModal');
+    }
+
+    function openCharStatusModal(charId) {
+      uiState.statusModalRoomId = null;
+      uiState.statusModalCharId = charId;
+      renderStatusModal();
+      openModal('statusModal');
+    }
+
+    function selectStatusModalChar(charId) {
+      uiState.statusModalCharId = charId;
+      renderStatusModal();
+    }
+
+    function renderStatusModal() {
+      const room = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
+      const chars = room ? getRoomMemberChars(room) : state.characters;
+      const tabsEl = document.getElementById('statusCharTabs');
+      const bodyEl = document.getElementById('statusModalBody');
+      if (!tabsEl || !bodyEl) return;
+
+      const selected = chars.find(c => c.id === uiState.statusModalCharId) || chars[0];
+      if (!selected) return;
+      uiState.statusModalCharId = selected.id;
+
+      tabsEl.innerHTML = chars.map(c => {
+        const active = c.id === selected.id;
+        return (
+          '<button onclick="selectStatusModalChar(\'' + c.id + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ' +
+          (active ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 border-slate-200 dark:border-darkborder') + '">' +
+            c.emoji + ' ' + escapeHtml(c.name) +
+          '</button>'
+        );
+      }).join('');
+
+      const ds = getRoomCharStats(room, selected.id);
+      const fp = selected.fixedParams || DEFAULT_FIXED_PARAMS[selected.id] || {};
+      const scopeLabel = room ? 'このトークルーム専用の状態（独立管理）' : 'SNS・共通のベース状態';
+
+      const dynHtml = DYNAMIC_STAT_GROUPS.map(g =>
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">' +
+          '<div class="font-bold text-[11px] text-slate-600 dark:text-slate-300">' + g.title + '</div>' +
+          g.keys.map(k => {
+            const val = typeof ds[k] === 'number' ? ds[k] : 50;
+            return (
+              '<div class="space-y-0.5">' +
+                '<div class="flex items-center justify-between text-[11px]">' +
+                  '<span>' + k + '</span>' +
+                  '<span id="statVal_' + k + '" class="font-bold">' + val + '</span>' +
+                '</div>' +
+                '<input type="range" min="0" max="100" value="' + val + '" oninput="updateDynamicStatSlider(\'' + selected.id + '\', \'' + k + '\', this.value)" class="w-full h-1.5 accent-emerald-500 cursor-pointer">' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>'
+      ).join('');
+
+      const fixedHtml =
+        '<div class="p-3 rounded-xl bg-slate-50 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-1.5">' +
+          '<div class="font-bold text-[11px] text-slate-600 dark:text-slate-300">固定・性格パラメータ（16項目）</div>' +
+          '<div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">' +
+            FIXED_PARAM_KEYS.map(item =>
+              '<div class="flex items-center justify-between border-b border-slate-200/60 dark:border-darkborder/60 py-0.5">' +
+                '<span class="text-slate-500 dark:text-slate-400">' + item.label + '</span>' +
+                '<span class="font-bold">' + (fp[item.key] !== undefined ? fp[item.key] : 50) + '</span>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div>';
+
+      bodyEl.innerHTML =
+        '<div class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">' +
+          scopeLabel + ' ・ ' + summarizeRelationshipBehavior(ds) +
+        '</div>' +
+        dynHtml +
+        fixedHtml;
+    }
+
+    function updateDynamicStatSlider(charId, key, val) {
+      const num = parseInt(val, 10);
+      const room = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
+      const ds = getRoomCharStats(room, charId);
+      if (!ds) return;
+      ds[key] = isNaN(num) ? 50 : Math.max(0, Math.min(100, num));
+      const labelEl = document.getElementById('statVal_' + key);
+      if (labelEl) labelEl.textContent = ds[key];
+      saveState();
+    }
+
+    function resetSelectedCharDynamicStats() {
+      const charId = uiState.statusModalCharId;
+      const room = uiState.statusModalRoomId ? state.rooms[uiState.statusModalRoomId] : null;
+      const fresh = createDefaultDynamicStats(charId);
+      if (room) {
+        ensureRoomCharStats(room);
+        room.charStats[charId] = fresh;
+      } else {
+        const c = getChar(charId);
+        if (c) c.dynamicStats = fresh;
+      }
+      saveState();
+      renderStatusModal();
+      showToast('状態パラメータを初期値に戻しました');
+    }
+
+    // =========================================================================
+    // 12. 通知欄 ＆ キャラからの自動連絡（節約リミッター付き）
+    // =========================================================================
+    function addNotification(charId, type, title, body, targetTab, targetRoomId) {
+      state.notifications.unshift({
+        id: 'notif_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        charId: charId,
+        type: type,
+        title: title,
+        body: body,
+        targetTab: targetTab || 'timeline',
+        targetRoomId: targetRoomId || null,
+        time: formatTimeNow(),
+        read: uiState.activeTab === 'notifications'
+      });
+      if (state.notifications.length > 50) state.notifications = state.notifications.slice(0, 50);
+      saveState();
+      updateNotificationBadge();
+      if (uiState.activeTab === 'notifications') renderNotifications();
+    }
+
+    function updateNotificationBadge() {
+      const badge = document.getElementById('notifUnreadBadge');
+      if (!badge) return;
+      const unread = (state.notifications || []).filter(n => !n.read).length;
+      if (unread > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notificationsList');
+      if (!list) return;
+      if (!state.notifications.length) {
+        list.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">通知はまだありません</div>';
+        return;
+      }
+      list.innerHTML = state.notifications.map(n => {
+        const c = getChar(n.charId);
+        return (
+          '<div onclick="openNotificationItem(\'' + escapeHtml(n.id) + '\')" class="p-3.5 hover:bg-slate-50 dark:hover:bg-darkcard/50 flex items-start gap-3 cursor-pointer transition">' +
+            buildCharAvatarHtml(c, 'w-9 h-9', 'text-base') +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-bold text-xs truncate">' + escapeHtml(n.title) + '</span>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(n.time || '') + '</span>' +
+              '</div>' +
+              '<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">' + escapeHtml(n.body) + '</p>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function openNotificationItem(notifId) {
+      const n = state.notifications.find(x => x.id === notifId);
+      if (!n) return;
+      n.read = true;
+      saveState();
+      updateNotificationBadge();
+      if (n.targetTab === 'chat' && n.targetRoomId && state.rooms[n.targetRoomId]) {
+        switchMainTab('chat');
+        openChatRoom(n.targetRoomId);
+      } else {
+        switchMainTab('timeline');
+      }
+    }
+
+    function clearAllNotifications() {
+      state.notifications = [];
+      saveState();
+      updateNotificationBadge();
+      renderNotifications();
+      showToast('通知をすべて消去しました');
+    }
+
+    function markUserActivity() {
+      if (!state.settings) state.settings = {};
+      state.settings.lastActiveTs = Date.now();
+      state.settings.unansweredAutoCount = 0;
+    }
+
+    function toggleAutoContact() {
+      if (!state.settings) state.settings = {};
+      state.settings.autoContactEnabled = !state.settings.autoContactEnabled;
+      saveState();
+      renderSettingsTab();
+      showToast('キャラからの自動連絡を ' + (state.settings.autoContactEnabled ? 'ON' : 'OFF') + ' にしました');
+    }
+
+    let autoContactInterval = null;
+    function startAutoContactLoop() {
+      if (autoContactInterval) clearInterval(autoContactInterval);
+      autoContactInterval = setInterval(() => {
+        if (!state.settings || !state.settings.autoContactEnabled) return;
+        if (uiState.isGeneratingChat || uiState.isGeneratingTimeline || uiState.isGeneratingAutoContact) return;
+        if ((state.settings.unansweredAutoCount || 0) >= 2) return;
+        const idleMs = Date.now() - (state.settings.lastActiveTs || Date.now());
+        if (idleMs >= 5 * 60 * 1000) {
+          triggerProactiveContact(false);
+        }
+      }, 30000);
+    }
+
+    async function triggerProactiveContact(isManual) {
+      if (uiState.isGeneratingAutoContact) return;
+      uiState.isGeneratingAutoContact = true;
+      try {
+        const candidates = state.characters.filter(c => state.rooms[c.id] && !isRoomAbuseLocked(state.rooms[c.id]));
+        if (!candidates.length) return;
+        const char = candidates[Math.floor(Math.random() * candidates.length)];
+        const room = state.rooms[char.id];
+
+        const prompt =
+          buildRealtimeWorldContext([char.id]) + '\n' +
+          buildCallingRuleForMembers([char.id]) + '\n' +
+          'キャラ: ' + char.name + '（' + char.shortDesc + '）\n' +
+          'しばらく連絡がない' + state.userProfile.name + 'へ、' + char.name + 'から自発的に短い話しかけメッセージを送ってください。\n' +
+          '形式: `【' + char.name + '】` の下に短いト書き（）1行とセリフ「」1行（40字以内）。口調厳守。';
+
+        const msgText = await callGeminiAPI(
+          [{ role: 'user', parts: [{ text: prompt }] }],
+          char.prompt,
+          null,
+          'auto_contact',
+          'gemini-3.8-flash'
+        );
+
+        const clean = stripHiddenStatTags(msgText);
+        if (clean) {
+          room.messages.push({ role: 'model', text: clean, time: formatTimeNow() });
+          if (!isManual) {
+            state.settings.unansweredAutoCount = (state.settings.unansweredAutoCount || 0) + 1;
+            state.settings.lastActiveTs = Date.now();
+          }
+          addNotification(char.id, 'chat_contact', char.name + 'から連絡が来ました', clean.replace(/【[^】]+】/g, '').trim(), 'chat', room.id);
+          saveState();
+          if (uiState.activeTab === 'chat' && uiState.activeRoomId === room.id) renderActiveRoom(false);
+          if (isManual) showToast(char.name + 'から連絡が届きました！');
+        }
+      } catch (e) {
+        if (isManual) showToast('連絡の受信に失敗しました');
+      } finally {
+        uiState.isGeneratingAutoContact = false;
+      }
+    }
+
+    // =========================================================================
+    // 13. 設定タブ・キャラ編集・モデル切替・バックアップ・汎用モーダル
+    // =========================================================================
+    function renderModelSelector() {
+      const grid = document.getElementById('modelSelectorGrid');
+      if (!grid) return;
+      const current = getSelectedModelId();
+      grid.innerHTML = AVAILABLE_MODELS.map(m => {
+        const active = m.id === current;
+        return (
+          '<button onclick="selectModel(\'' + m.id + '\')" class="text-left p-2.5 rounded-xl border transition active:scale-[0.99] ' +
+          (active
+            ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500/40'
+            : 'bg-white dark:bg-darkbg border-slate-200 dark:border-darkborder hover:border-emerald-500/50') + '">' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="font-bold text-xs">' + escapeHtml(m.label) + '</span>' +
+              '<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold ' + (active ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-600 dark:text-slate-300') + '">' + escapeHtml(m.badge) + '</span>' +
+            '</div>' +
+            '<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">' + escapeHtml(m.desc) + '</p>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function renderLockedRoomsManager() {
+      const box = document.getElementById('lockedRoomsManager');
+      if (!box) return;
+      const lockedRooms = Object.values(state.rooms || {}).filter(r => isRoomAbuseLocked(r));
+      if (!lockedRooms.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML =
+        '<div class="text-[11px] font-bold text-rose-600 dark:text-rose-300">🔒 ロック中のトークルーム</div>' +
+        lockedRooms.map(r =>
+          '<div class="flex items-center justify-between gap-2 text-[11px]">' +
+            '<span class="truncate">' + escapeHtml(r.name) + '（残り ' + formatRemainingLockTime(r.abuseLockedUntil) + '）</span>' +
+            '<button onclick="forceUnlockRoom(\'' + escapeHtml(r.id) + '\')" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-bold shrink-0">無理やり解除</button>' +
+          '</div>'
+        ).join('');
+    }
+
+    function renderSettingsTab() {
+      const preview = document.getElementById('settingUserAvatarPreview');
+      const nameInp = document.getElementById('settingUserName');
+      const personaInp = document.getElementById('settingUserPersona');
+      const keyInp = document.getElementById('settingApiKey');
+      if (preview) preview.innerHTML = buildUserAvatarHtml('w-14 h-14', 'text-xl');
+      if (nameInp) nameInp.value = state.userProfile.name || '';
+      if (personaInp) personaInp.value = state.userProfile.persona || '';
+      if (keyInp) keyInp.value = getApiKey();
+
+      const autoBtn = document.getElementById('toggleAutoContactBtn');
+      if (autoBtn) {
+        const on = !!(state.settings && state.settings.autoContactEnabled);
+        autoBtn.textContent = on ? 'ON' : 'OFF';
+        autoBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition active:scale-95 ' +
+          (on ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-500');
+      }
+
+      const abuseBtn = document.getElementById('toggleAbuseLimitBtn');
+      if (abuseBtn) {
+        const on = !!(state.settings && state.settings.abuseLimitEnabled);
+        abuseBtn.textContent = on ? 'ON' : 'OFF';
+        abuseBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition active:scale-95 ' +
+          (on ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-darkelevated text-slate-500');
+      }
+
+      renderLockedRoomsManager();
+      renderModelSelector();
+      renderSettingsUsageMiniSummary();
+
+      const charList = document.getElementById('charSettingsList');
+      if (charList) {
+        charList.innerHTML = state.characters.map(c =>
+          '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5">' +
+            '<div class="flex items-center justify-between gap-2.5">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                buildCharAvatarHtml(c, 'w-11 h-11', 'text-lg') +
+                '<div class="min-w-0">' +
+                  '<div class="font-bold text-xs sm:text-sm truncate">' + escapeHtml(c.name) + '</div>' +
+                  '<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(c.shortDesc) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button onclick="openCharStatusModal(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/20 transition">状態</button>' +
+                '<button onclick="openCharEditModal(\'' + c.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-darkelevated border border-slate-200 dark:border-darkborder text-[11px] font-semibold hover:border-emerald-500 transition">設定編集</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2">' +
+              '<label class="flex-1 py-1.5 px-3 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder hover:border-emerald-500 text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">' +
+                '<i data-lucide="image" class="w-3.5 h-3.5 text-emerald-500"></i>' +
+                '<span>アイコン画像を設定</span>' +
+                '<input type="file" accept="image/*" class="hidden" onchange="handleCharAvatarUpload(event, \'' + c.id + '\')">' +
+              '</label>' +
+              (c.avatarImage
+                ? '<button onclick="resetCharAvatar(\'' + c.id + '\')" class="py-1.5 px-2.5 rounded-xl bg-slate-200/70 dark:bg-darkelevated hover:text-rose-500 text-[11px] font-medium transition">戻す</button>'
+                : '') +
+            '</div>' +
+          '</div>'
+        ).join('');
+      }
+      lucide.createIcons();
     }
 
     function openCharEditModal(charId) {
       const char = getChar(charId);
       if (!char) return;
       uiState.editingCharId = charId;
-      document.getElementById('charEditModalTitle').textContent = char.name + ' の設定を編集';
+      document.getElementById('charEditModalTitle').textContent = char.name + ' の設定編集';
       document.getElementById('editCharDesc').value = char.shortDesc || '';
       document.getElementById('editCharPrompt').value = char.prompt || '';
       openModal('charEditModal');
@@ -3499,58 +3592,179 @@
       saveState();
       closeModal('charEditModal');
       renderSettingsTab();
-      showToast(char.name + 'の設定を更新しました');
+      showToast(char.name + 'の設定を保存しました');
     }
 
-    function openMsgEditModal(idx) {
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room || !room.messages[idx]) return;
-      uiState.editingMsgIndex = idx;
-      document.getElementById('msgEditTextarea').value = room.messages[idx].text || '';
-      openModal('msgEditModal');
+    async function handleCharAvatarUpload(event, charId) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const char = getChar(charId);
+      if (!char) return;
+      try {
+        char.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        saveState();
+        renderSettingsTab();
+        showToast(char.name + 'のアイコンを変更しました');
+      } catch (e) {
+        showToast('画像の読み込みに失敗しました');
+      }
+      event.target.value = '';
     }
 
-    function saveMsgEdit() {
-      const room = state.rooms[uiState.activeRoomId];
-      if (!room || uiState.editingMsgIndex === null || !room.messages[uiState.editingMsgIndex]) return;
-      const newText = (document.getElementById('msgEditTextarea').value || '').trim();
-      if (!newText) return;
-      room.messages[uiState.editingMsgIndex].text = newText;
+    function resetCharAvatar(charId) {
+      const char = getChar(charId);
+      if (!char) return;
+      char.avatarImage = null;
       saveState();
-      closeModal('msgEditModal');
-      renderActiveRoom();
-      showToast('メッセージを更新しました');
+      renderSettingsTab();
+      showToast(char.name + 'のアイコンを初期状態に戻しました');
     }
 
-    function openConfirmModal(title, body, onOk) {
+    async function handleUserAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        state.userProfile.avatarImage = await resizeImageToDataUrl(file, 160, 0.82);
+        saveState();
+        renderSettingsTab();
+        showToast('プロフィール画像を変更しました');
+      } catch (e) {
+        showToast('画像の読み込みに失敗しました');
+      }
+      event.target.value = '';
+    }
+
+    function resetUserAvatar() {
+      state.userProfile.avatarImage = null;
+      saveState();
+      renderSettingsTab();
+      showToast('プロフィール画像を初期状態に戻しました');
+    }
+
+    function saveUserSettings() {
+      const name = (document.getElementById('settingUserName').value || '').trim();
+      const persona = (document.getElementById('settingUserPersona').value || '').trim();
+      state.userProfile.name = name || 'マスター';
+      state.userProfile.persona = persona || 'ずん子やみんなと仲の良い友達。';
+      saveState();
+      renderSettingsTab();
+      showToast('プロフィールを保存しました');
+    }
+
+    function saveApiKeySetting() {
+      const val = (document.getElementById('settingApiKey').value || '').trim();
+      if (val) {
+        localStorage.setItem(API_KEY_STORAGE, val);
+        showToast('カスタムAPIキーを保存しました');
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE);
+        showToast('カスタムAPIキーを削除しました（自動接続）');
+      }
+    }
+
+    function exportJsonData() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'zunzun_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSONバックアップをダウンロードしました');
+      } catch (e) {
+        showToast('エクスポートに失敗しました');
+      }
+    }
+
+    function importJsonData(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.rooms) {
+            throw new Error('不正なJSON形式です');
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          loadState();
+          renderTimeline();
+          renderSettingsTab();
+          updateNotificationBadge();
+          showToast('JSONデータをインポートしました');
+        } catch (err) {
+          showToast('インポートに失敗しました: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function requestResetAllData() {
+      showConfirmModal('全データを初期状態にリセット', 'すべての会話履歴・タイムライン・設定が初期化されます。よろしいですか？', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        saveState();
+        uiState.activeRoomId = null;
+        switchMainTab('timeline');
+        updateNotificationBadge();
+        showToast('すべてのデータを初期化しました');
+      });
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showConfirmModal(title, body, onOk) {
       document.getElementById('confirmModalTitle').textContent = title;
       document.getElementById('confirmModalBody').textContent = body;
       uiState.confirmCallback = onOk;
       const okBtn = document.getElementById('confirmModalOkBtn');
-      okBtn.onclick = function () {
-        const cb = uiState.confirmCallback;
-        uiState.confirmCallback = null;
-        closeModal('confirmModal');
-        if (typeof cb === 'function') cb();
-      };
+      if (okBtn) {
+        okBtn.onclick = function () {
+          closeModal('confirmModal');
+          if (typeof uiState.confirmCallback === 'function') uiState.confirmCallback();
+        };
+      }
       openModal('confirmModal');
     }
 
     let toastTimer = null;
-    function showToast(message) {
+    function showToast(msg) {
       const toast = document.getElementById('toast');
       const text = document.getElementById('toastText');
       if (!toast || !text) return;
-      text.textContent = message;
+      text.textContent = msg;
       toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () {
-        toast.classList.remove('opacity-100');
+      toastTimer = setTimeout(() => {
         toast.classList.add('opacity-0');
       }, 2400);
     }
 
+    // Enterキー送信サポート（Shift+Enterで改行）
+    document.addEventListener('keydown', function (e) {
+      const active = document.activeElement;
+      if (active && active.id === 'chatInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+
+    // =========================================================================
+    // 14. アプリ起動処理
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', function () {
       initTheme();
       loadState();
@@ -3558,27 +3772,6 @@
       updateNotificationBadge();
       switchMainTab('timeline');
       startAutoContactLoop();
-
-      const chatInput = document.getElementById('chatInput');
-      if (chatInput) {
-        chatInput.addEventListener('keydown', function (e) {
-          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            e.preventDefault();
-            sendChatMessage();
-          }
-        });
-      }
-
-      const postInput = document.getElementById('postInput');
-      if (postInput) {
-        postInput.addEventListener('keydown', function (e) {
-          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            e.preventDefault();
-            submitUserPost();
-          }
-        });
-      }
-
       lucide.createIcons();
     });
   </script>
