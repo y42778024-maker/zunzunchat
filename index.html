@@ -3228,11 +3228,11 @@
       return blocks;
     }
 
-    function renderRoomMessages(room) {
+    function renderRoomMessages(room, scrollToBottom) {
       const container = document.getElementById('chatMessagesContainer');
       if (!container) return;
 
-      // 現在の手動スクロール位置を維持
+      // 通常更新時は手動スクロール位置を維持、ルームを開き直した時は一番下へ
       const prevScrollTop = container.scrollTop;
 
       if (!room.messages.length) {
@@ -3251,7 +3251,7 @@
           return (
             '<div class="flex flex-col items-end space-y-1">' +
               '<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-emerald-500 text-white text-xs sm:text-sm whitespace-pre-wrap leading-relaxed shadow-sm">' +
-                escapeHtml(m.text) +
+                formatInlineActionHtml(m.text, true) +
               '</div>' +
               '<div class="flex items-center gap-2 text-[10px] text-slate-400 pr-1">' +
                 '<span>' + escapeHtml(m.time || '') + '</span>' +
@@ -3290,7 +3290,11 @@
         );
       }).join('');
 
-      container.scrollTop = prevScrollTop;
+      if (scrollToBottom) {
+        scrollChatToBottom();
+      } else {
+        container.scrollTop = prevScrollTop;
+      }
     }
 
     function openMsgEditModal(idx) {
