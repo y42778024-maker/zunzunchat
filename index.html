@@ -3235,28 +3235,83 @@
       });
     }
 
-    function formatDialogueAndActionHtml(rawText) {
+function formatDialogueAndActionHtml(rawText) {
       const clean = stripHiddenStatTags(rawText);
       if (!clean) return '<span class="inline-flex gap-1 py-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span></span>';
 
-      // ト書き単独行は今のまま独立表示し、連続するセリフ行は改行で分けず1つの吹き出しに合体する
+      // カギカッコ「」の外にあるト書き（ ）は独立させ、セリフ「」ごとに吹き出しを分ける
+      // 1つの「」内にある途中改行は合体し、セリフ内の（ ）は吹き出し内でイタリック表示にする
       const segments = [];
-      clean.split('\n').forEach(line => {
-        const t = line.trim();
-        if (!t) return;
-        const isActionOnly = /^(?:(?:（[^（）]+）|\([^()]+\))\s*)+$/.test(t);
-        if (isActionOnly) {
-          segments.push({ type: 'action', text: t });
-        } else {
-          const last = segments[segments.length - 1];
-          if (last && last.type === 'dialogue') {
-            const needSpace = /[A-Za-z0-9]$/.test(last.text) && /^[A-Za-z0-9]/.test(t);
-            last.text += (needSpace ? ' ' : '') + t;
+      let quoteDepth = 0;
+      let buf = '';
+      let i = 0;
+
+      function flushDialogue() {
+        const t = buf.trim();
+        if (t) segments.push({ type: 'dialogue', text: t });
+        buf = '';
+      }
+
+      while (i < clean.length) {
+        const ch = clean[i];
+
+        // セリフの外でト書き（ ）または () が始まった場合
+        if (quoteDepth === 0 && (ch === '（' || ch === '(')) {
+          const closeCh = ch === '（' ? '）' : ')';
+          const closeIdx = clean.indexOf(closeCh, i + 1);
+          flushDialogue();
+          if (closeIdx !== -1) {
+            const act = clean.slice(i, closeIdx + 1).trim();
+            if (act) segments.push({ type: 'action', text: act });
+            i = closeIdx + 1;
+            continue;
           } else {
-            segments.push({ type: 'dialogue', text: t });
+            // ストリーミング途中で閉じ括弧がまだ来ていない場合
+            const act = clean.slice(i).trim();
+            if (act) segments.push({ type: 'action', text: act });
+            break;
           }
         }
-      });
+
+        // セリフの開始「
+        if (ch === '「') {
+          if (quoteDepth === 0 && buf.trim()) {
+            flushDialogue();
+          }
+          quoteDepth++;
+          buf += ch;
+          i++;
+          continue;
+        }
+
+        // セリフの終了」
+        if (ch === '」') {
+          buf += ch;
+          if (quoteDepth > 0) quoteDepth--;
+          i++;
+          if (quoteDepth === 0) {
+            flushDialogue();
+          }
+          continue;
+        }
+
+        // 改行の扱い
+        if (ch === '\n' || ch === '\r') {
+          if (quoteDepth > 0) {
+            // 1つの「」セリフ内の途中改行はスペースなしで合体
+            i++;
+            continue;
+          } else {
+            flushDialogue();
+            i++;
+            continue;
+          }
+        }
+
+        buf += ch;
+        i++;
+      }
+      flushDialogue();
 
       return segments.map(seg => {
         if (seg.type === 'action') {
@@ -3481,7 +3536,32 @@
       usagi: '一人称「私」。極端に無口で超短文（「…うん」「…そうかも」「…おいしい」「…眠い」）。1セリフは15文字前後で淡々と、絶対に長文で喋らない。例：「…うん、そう」「…甘いもの、好き」'
     };
 
-function buildRoomSystemInstruction(room, latestUserText) {
+function extractMetaCorrections(text) {
+      const corrections = [];
+      const cleanText = String(text || '')
+        .replace(/[｛{]([^｛｝{}]+)[｝}]/g, function (_, inner) {
+          const t = String(inner || '').trim();
+          if (t) corrections.push(t);
+          return '';
+        })
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      return { cleanText, corrections };
+    }
+
+    function collectRecentMetaCorrections(room) {
+      const notes = [];
+      (room.messages || []).slice(-12).forEach(m => {
+        if (m.role !== 'user') return;
+        const { corrections } = extractMetaCorrections(m.text);
+        corrections.forEach(c => {
+          if (!notes.includes(c)) notes.push(c);
+        });
+      });
+      return notes.slice(-5);
+    }
+
+    function buildRoomSystemInstruction(room, latestUserText) {
       const members = room.memberIds.map(id => getChar(id));
       const memberCount = members.length;
       const charBlocks = members.map(c => {
@@ -3503,10 +3583,9 @@ function buildRoomSystemInstruction(room, latestUserText) {
       const formatRule =
         '【長さ・テンポ・出力スタイル（厳守）】\n' +
         '- 【発言数・テンポ】' + turnPacingLine + '\n' +
-        '- 1回（1発言）あたりの長さは「短いト書き1行（15〜30文字以内）」＋「短いセリフ1〜2文（30〜60文字前後）」とテンポ良く保ち、1発言を長文・くどい説明にしないこと。\n' +
-        '- 地の文・仕草は（ ）で簡潔に1行で書き、セリフは「 」内に改行を入れず1行にまとめて書くこと。\n' +
+        '- 1発言あたり「短いト書き1行（15〜30文字以内）」の次の行に「短いセリフ1〜2文（30〜60文字前後）」を書くこと。長文やくどい説明は禁止。\n' +
         '- 各キャラの【口調・言動の厳守】（一人称・語尾・性格）を絶対に崩さないこと。別キャラの語尾を混ぜないこと。\n' +
-        '- ユーザーが｛ ｝でメタ訂正や演出指示を出した場合は、素直に従って会話を修正・継続すること。\n' +
+        '- ｛ ｝や { } による修正指示はAI（執筆者）への裏指示であり、キャラクターには一切聞こえていない。キャラは絶対にその内容に言及・返答・質問せず、黙って口調や描写だけを直して自然にロールプレイすること。\n' +
         '- 返信の最後に必要時のみ隠しタグを1行で付与可（感情変化: [STAT:キャラID:mood=+5,affection=+2] / 重要な新記憶: [MEM:キャラID:player:短い要約] / 関係変化: [REL:A>B:intimacy=+2]）。毎回出す必要はなく重要な場面のみで良い。';
 
       // 固定設定を前半にまとめてプロンプトキャッシュ効率を高める
@@ -3533,6 +3612,16 @@ function buildRoomSystemInstruction(room, latestUserText) {
       }
       const abuseRule = buildAbuseRuleForRoom(room);
       if (abuseRule) dynamicParts.push(abuseRule);
+
+      // 直近の { } / ｛ ｝ 裏指示をキャラには聞こえないシステム指示として末尾へ分離
+      const metaCorrections = collectRecentMetaCorrections(room);
+      if (metaCorrections.length) {
+        dynamicParts.push(
+          '【最重要：AIへの裏修正指示（キャラには絶対に聞こえていない・言及厳禁）】\n' +
+          metaCorrections.map(c => '- ' + c).join('\n') +
+          '\n※上記はプレイヤーの発言ではなくAIへの演出・口調修正メモです。キャラはこの内容を知らない前提で、決して触れずに指示どおりの口調・描写だけを反映すること。'
+        );
+      }
 
       return staticPart + '\n\n---\n' + dynamicParts.join('\n\n');
     }
@@ -3630,15 +3719,29 @@ function buildRoomSystemInstruction(room, latestUserText) {
     const SUMMARY_BATCH_THRESHOLD = 20;
     let isSummarizingHistory = false;
 
-function buildChatContents(room, excludeLastEmpty, isContinue) {
+    function buildChatContents(room, excludeLastEmpty, isContinue) {
       const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
       const limit = (room.historySummary && room.historySummary.trim()) ? RECENT_KEEP_COUNT : 10;
-      const rawContents = list.slice(-limit).map(m => ({
-        role: m.role === 'user' ? 'user' : 'model',
-        parts: [{ text: stripHiddenStatTags(m.text) }]
-      })).filter(x => x.parts[0].text);
+      const sliced = list.slice(-limit);
+      let latestWasCorrectionOnly = false;
 
-      // 「続き」で連続したmodel発言をAPI用に安全に連結する
+      const rawContents = [];
+      sliced.forEach((m, idx) => {
+        const stripped = stripHiddenStatTags(m.text);
+        if (m.role === 'user') {
+          const { cleanText, corrections } = extractMetaCorrections(stripped);
+          if (cleanText) {
+            rawContents.push({ role: 'user', parts: [{ text: cleanText }] });
+          } else if (corrections.length && idx === sliced.length - 1) {
+            // 今回の入力が { } の修正指示だけ（セリフなし）だった場合
+            latestWasCorrectionOnly = true;
+          }
+        } else if (stripped) {
+          rawContents.push({ role: 'model', parts: [{ text: stripped }] });
+        }
+      });
+
+      // 「続き」や訂正のみで連続した同一role発言をAPI用に安全に連結する
       const merged = [];
       rawContents.forEach(item => {
         const last = merged[merged.length - 1];
@@ -3653,20 +3756,23 @@ function buildChatContents(room, excludeLastEmpty, isContinue) {
         merged.unshift({ role: 'user', parts: [{ text: '（会話開始）' }] });
       }
 
-     if (isContinue) {
+      if (isContinue || latestWasCorrectionOnly) {
         const cnt = (room.memberIds || []).length;
         const targetRange = cnt <= 2 ? '2〜5発言' : (cnt <= 4 ? '5〜7発言' : '8〜11発言（10発言前後）');
-        const continuePrompt = '【システム指示】ユーザーは発言せず静かに見守っている。前の流れを自然に引き継ぎ、各発言は短いト書き1行＋短いセリフ1〜2文でテンポ良く保ちつつ、合計' + targetRange + '程度で会話と行動の続きを描写すること。';
+        const sysPrompt = latestWasCorrectionOnly
+          ? '【システム指示】ユーザーからの新しいセリフは無い。上記の【AIへの裏修正指示】を厳守し、キャラは修正指示に一切触れずに直前の流れを自然に言い直すか続きを描写すること（合計' + targetRange + '程度）。'
+          : '【システム指示】ユーザーは発言せず静かに見守っている。前の流れを自然に引き継ぎ、各発言は短いト書き1行＋短いセリフ1〜2文でテンポ良く保ちつつ、合計' + targetRange + '程度で会話と行動の続きを描写すること。';
         const last = merged[merged.length - 1];
         if (last && last.role === 'user') {
-          last.parts[0].text += '\n' + continuePrompt;
+          last.parts[0].text += '\n' + sysPrompt;
         } else {
-          merged.push({ role: 'user', parts: [{ text: continuePrompt }] });
+          merged.push({ role: 'user', parts: [{ text: sysPrompt }] });
         }
       }
 
       return merged;
     }
+
 
 
     async function maybeUpdateRoomSummary(room, isManual) {
