@@ -3194,6 +3194,7 @@
         }
         return '<div class="px-3 py-2 rounded-2xl bg-slate-100 dark:bg-darkbg border border-slate-200/80 dark:border-darkborder text-xs sm:text-sm leading-relaxed my-1">' + formatInlineActionHtml(seg.text, false) + '</div>';
       }).join('');
+    }
 
     function parseModelMessageBlocks(text, memberIds) {
       const clean = stripHiddenStatTags(text);
