@@ -1696,10 +1696,32 @@
           state.charStats[dc.id] = Object.assign({}, dc.defaultStats, state.charStats[dc.id] || {});
         });
 
-        // ルーム補完
-        state.rooms = state.rooms || createDefaultRooms();
+       // ルーム補完（配列や欠損データでもグループが消えないよう安全に復元）
+        if (Array.isArray(state.rooms)) {
+          const map = {};
+          state.rooms.forEach(r => { if (r && r.id) map[r.id] = r; });
+          state.rooms = map;
+        }
+        if (!state.rooms || typeof state.rooms !== 'object' || Object.keys(state.rooms).length === 0) {
+          state.rooms = createDefaultRooms();
+        }
+        const defRooms = createDefaultRooms();
+        if (!state.rooms['group_all']) {
+          state.rooms['group_all'] = defRooms['group_all'];
+        }
         Object.keys(state.rooms).forEach(rid => {
           const r = state.rooms[rid];
+          if (!r || typeof r !== 'object') {
+            delete state.rooms[rid];
+            return;
+          }
+          if (!r.id) r.id = rid;
+          if (!r.name) r.name = rid === 'group_all' ? '東北家＆みんなのリビング' : 'トークルーム';
+          if (!Array.isArray(r.memberIds) || !r.memberIds.length) {
+            r.memberIds = rid === 'group_all'
+              ? DEFAULT_CHARACTERS.map(c => c.id)
+              : [rid.replace(/^dm_/, '')];
+          }
           if (!r.fairyForms) r.fairyForms = { zundamon: 'human', ankomon: 'human' };
           if (!r.iconType) r.iconType = 'auto';
           if (typeof r.abuseWarnings !== 'number') r.abuseWarnings = 0;
@@ -2964,39 +2986,77 @@
     // =========================================================================
     // 7. チャット機能（一覧・ルーム・妖精形態・メンバー編集・ストリーミング）
     // =========================================================================
-    function renderChatRoomList() {
+ function renderChatRoomList() {
+      const tabChat = document.getElementById('tab-chat');
       const listView = document.getElementById('chatListView');
       const roomView = document.getElementById('chatRoomView');
       const header = document.getElementById('mainHeader');
-      if (listView) listView.classList.remove('hidden');
-      if (roomView) roomView.classList.add('hidden');
-      if (header) header.classList.remove('hidden');
+      const title = document.getElementById('headerTitle');
+      const sub = document.getElementById('headerSubtitle');
+
+      if (activeMainTab === 'chat' && tabChat) {
+        tabChat.classList.remove('hidden');
+      }
+      if (listView) {
+        listView.classList.remove('hidden');
+        listView.style.display = '';
+      }
+      if (roomView) {
+        roomView.classList.add('hidden');
+        roomView.style.display = 'none';
+      }
+      if (header) {
+        header.classList.remove('hidden');
+        header.style.display = '';
+      }
+      if (title) title.textContent = 'トークルーム';
+      if (sub) sub.textContent = '個別＆グループチャット';
 
       const container = document.getElementById('chatRoomListContainer');
       if (!container) return;
 
-      const rooms = Object.values(state.rooms);
+      if (!state.rooms || typeof state.rooms !== 'object' || Object.keys(state.rooms).length === 0) {
+        state.rooms = createDefaultRooms();
+      }
+      const rooms = Object.entries(state.rooms)
+        .filter(([, r]) => r && typeof r === 'object')
+        .map(([rid, r]) => {
+          if (!r.id) r.id = rid;
+          if (!Array.isArray(r.memberIds) || !r.memberIds.length) {
+            r.memberIds = rid === 'group_all' ? DEFAULT_CHARACTERS.map(c => c.id) : [rid.replace(/^dm_/, '')];
+          }
+          if (!Array.isArray(r.messages)) r.messages = [];
+          return r;
+        });
+
       container.innerHTML = rooms.map(r => {
-        const lastMsg = r.messages.length ? stripHiddenStatTags(r.messages[r.messages.length - 1].text).replace(/\n+/g, ' ') : 'メッセージはまだありません';
-        const membersLabel = r.memberIds.map(id => getChar(id).name).join('・');
-        const isLocked = r.lockedUntil && Date.now() < r.lockedUntil;
-        return (
-          '<div onclick="openChatRoom(\'' + escapeHtml(r.id) + '\')" class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/60 flex items-center gap-3 cursor-pointer transition active:scale-[0.99]">' +
-            buildRoomAvatarHtml(r, 'w-12 h-12') +
-            '<div class="flex-1 min-w-0">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<div class="font-bold text-sm truncate flex items-center gap-1.5">' +
-                  '<span>' + escapeHtml(r.name) + '</span>' +
-                  (r.memberIds.length > 1 ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 text-[10px]">' + r.memberIds.length + '人</span>' : '') +
-                  (isLocked ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-500 text-[10px]">🔒制限中</span>' : '') +
+        try {
+          const lastEntry = r.messages.length ? r.messages[r.messages.length - 1] : null;
+          const lastRaw = lastEntry ? (lastEntry.text || lastEntry.content || '') : '';
+          const lastMsg = lastRaw ? stripHiddenStatTags(lastRaw).replace(/\n+/g, ' ') : 'メッセージはまだありません';
+          const membersLabel = r.memberIds.map(id => getChar(id).name).join('・');
+          const isLocked = r.lockedUntil && Date.now() < r.lockedUntil;
+          return (
+            '<div onclick="openChatRoom(\'' + escapeHtml(r.id) + '\')" class="p-3 rounded-2xl bg-slate-50 dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/60 flex items-center gap-3 cursor-pointer transition active:scale-[0.99]">' +
+              buildRoomAvatarHtml(r, 'w-12 h-12') +
+              '<div class="flex-1 min-w-0">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="font-bold text-sm truncate flex items-center gap-1.5">' +
+                    '<span>' + escapeHtml(r.name || 'トークルーム') + '</span>' +
+                    (r.memberIds.length > 1 ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 text-[10px]">' + r.memberIds.length + '人</span>' : '') +
+                    (isLocked ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-500 text-[10px]">🔒制限中</span>' : '') +
+                  '</div>' +
+                  (r.isCustom ? '<button onclick="event.stopPropagation(); requestDeleteRoom(\'' + escapeHtml(r.id) + '\')" class="p-1 text-slate-400 hover:text-rose-500 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' : '') +
                 '</div>' +
-                (r.isCustom ? '<button onclick="event.stopPropagation(); requestDeleteRoom(\'' + escapeHtml(r.id) + '\')" class="p-1 text-slate-400 hover:text-rose-500 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' : '') +
+                '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(lastMsg) + '</p>' +
+                (r.memberIds.length > 1 ? '<p class="text-[10px] text-slate-400 truncate mt-0.5">' + escapeHtml(membersLabel) + '</p>' : '') +
               '</div>' +
-              '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(lastMsg) + '</p>' +
-              (r.memberIds.length > 1 ? '<p class="text-[10px] text-slate-400 truncate mt-0.5">' + escapeHtml(membersLabel) + '</p>' : '') +
-            '</div>' +
-          '</div>'
-        );
+            '</div>'
+          );
+        } catch (err) {
+          console.error('Room render error:', r && r.id, err);
+          return '';
+        }
       }).join('');
       if (window.lucide) lucide.createIcons();
     }
@@ -3025,8 +3085,9 @@
     }
 
     function backToChatList() {
-      stopStreamingChat();
       activeRoomId = null;
+      activeMainTab = 'chat';
+      stopStreamingChat();
       renderChatRoomList();
     }
 
@@ -3043,9 +3104,18 @@
       const listView = document.getElementById('chatListView');
       const roomView = document.getElementById('chatRoomView');
       const header = document.getElementById('mainHeader');
-      if (listView) listView.classList.add('hidden');
-      if (roomView) roomView.classList.remove('hidden');
-      if (header) header.classList.add('hidden');
+      if (listView) {
+        listView.classList.add('hidden');
+        listView.style.display = 'none';
+      }
+      if (roomView) {
+        roomView.classList.remove('hidden');
+        roomView.style.display = 'flex';
+      }
+      if (header) {
+        header.classList.add('hidden');
+        header.style.display = 'none';
+      }
 
       const av = document.getElementById('roomHeaderAvatar');
       const nameEl = document.getElementById('roomHeaderName');
@@ -3406,30 +3476,37 @@
       ankomon: '一人称「あんこもん」（「私」「ボク」禁止）。語尾（口調）は必ず「〜もん」「〜だもん」（「〜なのだ」禁止）。負けず嫌い。ツンツンしているが寂しがり。ほかの人が見ていないときはずんだもん以上に甘える。例：「あんこもんの方がすごいもん！」「べ、別に嬉しくないもん…」「もぉん、あったかいもん...」',
       itako: '一人称「私（わたくし）」。おっとり優雅なお姉さん口調「〜ですわ」「～でちゅわ」「〜ますわ」「〜ですの」「あらあら」。妹たちを溺愛し、時々茶目っ気がある。例：「あらあら、楽しそうですわね」「お茶を淹れますわ」「ちゅわ！？」',
       zunko: '一人称「私」。明るく優しく少し天然な標準語「〜だよ」「〜だね」「〜かな」「えへへ」。ずんだ餅が異常なほど大好き。例：「えへへ、ずんだ餅食べようよ！」「そうだね、私も賛成だよ」',
-      kiritan: '一人称「私」。基本丁寧語「〜ですね」「〜ますよ」「〜ですからね」で淡々と毒舌ツッコミ・ジト目。ずん子を「ずん姉様」と呼び溺愛。例：「また調子に乗ってますね」「ずん姉様、さすがです」「ずんだもんジャマです、どっか行ってください」',
+      kiritan: '一人称「私」。基本丁寧語「〜ですね」「〜ますよ」「〜ですからね」で淡々と毒舌ツッコミ・ジト目。ずん子を「ずん姉様」と呼び溺愛（ずん子お姉ちゃんはNG）。例：「また調子に乗ってますね」「ずん姉様、さすがです」「ずんだもんジャマです、どっか行ってください」',
       metan: '一人称「わたくし」。高飛車お嬢様・中二病口調「〜かしら」「〜ですわ」「〜ですわよ」「ふふん」。実は河川敷テント暮らしの極貧でお金・半額に弱い。例：「ふふん、わたくしに任せなさい！」「半額ですって！？…こほん」',
       usagi: '一人称「私」。極端に無口で超短文（「…うん」「…そうかも」「…おいしい」「…眠い」）。1セリフは15文字前後で淡々と、絶対に長文で喋らない。例：「…うん、そう」「…甘いもの、好き」'
     };
 
-    function buildRoomSystemInstruction(room, latestUserText) {
+function buildRoomSystemInstruction(room, latestUserText) {
       const members = room.memberIds.map(id => getChar(id));
-      const isGroup = members.length > 1;
+      const memberCount = members.length;
       const charBlocks = members.map(c => {
         const speechRule = CHAR_SPEECH_RULES[c.id] ? ('\n【口調・言動の厳守】' + CHAR_SPEECH_RULES[c.id]) : '';
         return '■ ' + c.name + ' (ID:' + c.id + ')\n' + c.prompt + speechRule;
       }).join('\n\n');
 
-      const turnPacingLine = isGroup
-        ? '複数人ルームだが、1ターンで発話するのは流れに合う「1〜2人だけ（最大2人厳守）」にすること。全員を喋らせない。発話者の切り替え時は必ず行頭に「【キャラ名】」をつけること。'
-        : '1対1のテンポよい会話なので、1回で長く喋りすぎず短く返してすぐユーザーに番を返すこと。';
+      let turnPacingLine = '';
+      if (memberCount === 1) {
+        turnPacingLine = '1対1の会話。1ターンで合計「2〜5発言（目安3〜4セリフ）」をテンポよく返すこと。セリフの合間に短いト書き（ ）を挟んで表情や仕草の変化を描き、1〜2セリフだけで終わらせないこと。';
+      } else if (memberCount === 2) {
+        turnPacingLine = '少人数（2人）ルーム。2人でテンポよく掛け合いし、1ターンで合計「2〜5発言（目安3〜5セリフ）」を返すこと。発話者の切り替え時は必ず行頭に「【キャラ名】」をつけること。';
+      } else if (memberCount <= 4) {
+        turnPacingLine = '中人数（' + memberCount + '人）ルーム。参加メンバーでテンポよく掛け合いし、1ターンで合計「5〜7発言」程度を返すこと。発話者の切り替え時は必ず行頭に「【キャラ名】」をつけること。';
+      } else {
+        turnPacingLine = '大人数（' + memberCount + '人）ルーム。その場にいる複数キャラ同士で賑やかにテンポよく掛け合いし、1ターンで合計「8〜11発言（10発言前後）」を返すこと。1〜2人だけで終わらせず、複数のキャラが入れ替わりながら会話すること。発話者の切り替え時は必ず行頭に「【キャラ名】」をつけること。';
+      }
 
       const formatRule =
         '【長さ・テンポ・出力スタイル（厳守）】\n' +
-        '- 1キャラの1回あたりの発言は「短いト書き1行（15〜30文字以内）」＋「短いセリフ1〜2文（合計50文字前後まで）」のみ。長文・くどい心理描写・状況説明の繰り返しは厳禁。\n' +
+        '- 【発言数・テンポ】' + turnPacingLine + '\n' +
+        '- 1回（1発言）あたりの長さは「短いト書き1行（15〜30文字以内）」＋「短いセリフ1〜2文（30〜60文字前後）」とテンポ良く保ち、1発言を長文・くどい説明にしないこと。\n' +
         '- 地の文・仕草は（ ）で簡潔に1行で書き、セリフは「 」内に改行を入れず1行にまとめて書くこと。\n' +
         '- 各キャラの【口調・言動の厳守】（一人称・語尾・性格）を絶対に崩さないこと。別キャラの語尾を混ぜないこと。\n' +
         '- ユーザーが｛ ｝でメタ訂正や演出指示を出した場合は、素直に従って会話を修正・継続すること。\n' +
-        '- ' + turnPacingLine + '\n' +
         '- 返信の最後に必要時のみ隠しタグを1行で付与可（感情変化: [STAT:キャラID:mood=+5,affection=+2] / 重要な新記憶: [MEM:キャラID:player:短い要約] / 関係変化: [REL:A>B:intimacy=+2]）。毎回出す必要はなく重要な場面のみで良い。';
 
       // 固定設定を前半にまとめてプロンプトキャッシュ効率を高める
@@ -3576,8 +3653,10 @@ function buildChatContents(room, excludeLastEmpty, isContinue) {
         merged.unshift({ role: 'user', parts: [{ text: '（会話開始）' }] });
       }
 
-      if (isContinue) {
-        const continuePrompt = '【システム指示】ユーザーは発言せず静かに見守っている。前の流れを自然に引き継ぎ、1〜2人の短い掛け合い（各短いト書き1行＋短いセリフ1〜2文）だけで続きを描写すること。';
+     if (isContinue) {
+        const cnt = (room.memberIds || []).length;
+        const targetRange = cnt <= 2 ? '2〜5発言' : (cnt <= 4 ? '5〜7発言' : '8〜11発言（10発言前後）');
+        const continuePrompt = '【システム指示】ユーザーは発言せず静かに見守っている。前の流れを自然に引き継ぎ、各発言は短いト書き1行＋短いセリフ1〜2文でテンポ良く保ちつつ、合計' + targetRange + '程度で会話と行動の続きを描写すること。';
         const last = merged[merged.length - 1];
         if (last && last.role === 'user') {
           last.parts[0].text += '\n' + continuePrompt;
