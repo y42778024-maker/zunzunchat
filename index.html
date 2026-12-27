@@ -3155,19 +3155,45 @@
         .trim();
     }
 
+ function formatInlineActionHtml(str, isUser) {
+      const escaped = escapeHtml(str);
+      const cls = isUser
+        ? 'action-prose opacity-90'
+        : 'action-prose text-slate-500 dark:text-slate-400';
+      return escaped.replace(/（[^（）]+）|\([^()]+\)/g, function (match) {
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
     function formatDialogueAndActionHtml(rawText) {
       const clean = stripHiddenStatTags(rawText);
       if (!clean) return '<span class="inline-flex gap-1 py-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span></span>';
-      const lines = clean.split('\n');
-      return lines.map(line => {
+
+      // ト書き単独行は今のまま独立表示し、連続するセリフ行は改行で分けず1つの吹き出しに合体する
+      const segments = [];
+      clean.split('\n').forEach(line => {
         const t = line.trim();
-        if (!t) return '';
-        if ((t.startsWith('（') && t.endsWith('）')) || (t.startsWith('(') && t.endsWith(')'))) {
-          return '<div class="action-prose text-xs text-slate-500 dark:text-slate-400 my-1">' + escapeHtml(t) + '</div>';
+        if (!t) return;
+        const isActionOnly = /^(?:(?:（[^（）]+）|\([^()]+\))\s*)+$/.test(t);
+        if (isActionOnly) {
+          segments.push({ type: 'action', text: t });
+        } else {
+          const last = segments[segments.length - 1];
+          if (last && last.type === 'dialogue') {
+            const needSpace = /[A-Za-z0-9]$/.test(last.text) && /^[A-Za-z0-9]/.test(t);
+            last.text += (needSpace ? ' ' : '') + t;
+          } else {
+            segments.push({ type: 'dialogue', text: t });
+          }
         }
-        return '<div class="px-3 py-2 rounded-2xl bg-slate-100 dark:bg-darkbg border border-slate-200/80 dark:border-darkborder text-xs sm:text-sm leading-relaxed my-1">' + escapeHtml(t) + '</div>';
+      });
+
+      return segments.map(seg => {
+        if (seg.type === 'action') {
+          return '<div class="action-prose text-xs text-slate-500 dark:text-slate-400 my-1">' + escapeHtml(seg.text) + '</div>';
+        }
+        return '<div class="px-3 py-2 rounded-2xl bg-slate-100 dark:bg-darkbg border border-slate-200/80 dark:border-darkborder text-xs sm:text-sm leading-relaxed my-1">' + formatInlineActionHtml(seg.text, false) + '</div>';
       }).join('');
-    }
 
     function parseModelMessageBlocks(text, memberIds) {
       const clean = stripHiddenStatTags(text);
