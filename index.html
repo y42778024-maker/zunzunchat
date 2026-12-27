@@ -3001,16 +3001,27 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function scrollChatToBottom() {
+      const c = document.getElementById('chatMessagesContainer');
+      if (!c) return;
+      c.scrollTop = c.scrollHeight;
+      requestAnimationFrame(() => {
+        c.scrollTop = c.scrollHeight;
+      });
+      setTimeout(() => {
+        c.scrollTop = c.scrollHeight;
+      }, 60);
+    }
+
     function openChatRoom(roomId) {
       if (!state.rooms[roomId]) return;
       activeRoomId = roomId;
       if (activeMainTab !== 'chat') {
         switchMainTab('chat');
       } else {
-        renderActiveRoom();
+        renderActiveRoom(true);
       }
-      const c = document.getElementById('chatMessagesContainer');
-      if (c) c.scrollTop = c.scrollHeight;
+      scrollChatToBottom();
     }
 
     function backToChatList() {
@@ -3023,7 +3034,7 @@
       return activeRoomId ? state.rooms[activeRoomId] : null;
     }
 
-    function renderActiveRoom() {
+    function renderActiveRoom(scrollToBottom) {
       const room = getActiveRoom();
       if (!room) {
         renderChatRoomList();
@@ -3059,7 +3070,7 @@
 
       renderFairyFormBar(room);
       renderRoomAbuseBanner(room);
-      renderRoomMessages(room);
+      renderRoomMessages(room, !!scrollToBottom);
       updateModelBadges();
       if (window.lucide) lucide.createIcons();
     }
