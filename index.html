@@ -3552,14 +3552,42 @@
     const SUMMARY_BATCH_THRESHOLD = 20;
     let isSummarizingHistory = false;
 
-    function buildChatContents(room, excludeLastEmpty) {
+function buildChatContents(room, excludeLastEmpty, isContinue) {
       const list = excludeLastEmpty ? room.messages.slice(0, -1) : room.messages;
       const limit = (room.historySummary && room.historySummary.trim()) ? RECENT_KEEP_COUNT : 10;
-      return list.slice(-limit).map(m => ({
+      const rawContents = list.slice(-limit).map(m => ({
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: stripHiddenStatTags(m.text) }]
-      }));
+      })).filter(x => x.parts[0].text);
+
+      // 「続き」で連続したmodel発言をAPI用に安全に連結する
+      const merged = [];
+      rawContents.forEach(item => {
+        const last = merged[merged.length - 1];
+        if (last && last.role === item.role) {
+          last.parts[0].text += '\n\n' + item.parts[0].text;
+        } else {
+          merged.push(item);
+        }
+      });
+
+      if (merged.length && merged[0].role === 'model') {
+        merged.unshift({ role: 'user', parts: [{ text: '（会話開始）' }] });
+      }
+
+      if (isContinue) {
+        const continuePrompt = '【システム指示】ユーザーは発言せず静かに見守っている。前の流れを自然に引き継ぎ、1〜2人の短い掛け合い（各短いト書き1行＋短いセリフ1〜2文）だけで続きを描写すること。';
+        const last = merged[merged.length - 1];
+        if (last && last.role === 'user') {
+          last.parts[0].text += '\n' + continuePrompt;
+        } else {
+          merged.push({ role: 'user', parts: [{ text: continuePrompt }] });
+        }
+      }
+
+      return merged;
     }
+
 
     async function maybeUpdateRoomSummary(room, isManual) {
       if (!room || isSummarizingHistory) return false;
@@ -3635,7 +3663,7 @@
       setChatGeneratingUI(false);
     }
 
-    async function sendChatMessage(overrideText) {
+ async function sendChatMessage(overrideText, options) {
       const room = getActiveRoom();
       if (!room || isGeneratingChat) return;
 
@@ -3644,32 +3672,38 @@
         return;
       }
 
+      const isContinue = !!(options && options.isContinue);
       const inp = document.getElementById('chatInput');
-      const text = typeof overrideText === 'string' ? overrideText.trim() : (inp ? inp.value.trim() : '');
-      if (!text) return;
+      const text = isContinue
+        ? ''
+        : (typeof overrideText === 'string' ? overrideText.trim() : (inp ? inp.value.trim() : ''));
+      if (!isContinue && !text) return;
 
-      if (typeof overrideText !== 'string' && inp) {
+      if (!isContinue && typeof overrideText !== 'string' && inp) {
         inp.value = '';
         autoResizeTextarea(inp);
       }
       closeSuggestions();
       markUserActivity();
 
-      room.messages.push({ role: 'user', text: text, time: formatNowTimeHHMM() });
+      // 「続き」の時はユーザー吹き出しをトーク欄に出さない
+      if (!isContinue) {
+        room.messages.push({ role: 'user', text: text, time: formatNowTimeHHMM() });
+      }
       const aiMsg = { role: 'model', text: '', time: formatNowTimeHHMM() };
       room.messages.push(aiMsg);
       saveState();
-      renderRoomMessages(room);
-
-      const container = document.getElementById('chatMessagesContainer');
-      if (container) container.scrollTop = container.scrollHeight;
+      renderRoomMessages(room, true);
 
       setChatGeneratingUI(true);
       activeStreamController = new AbortController();
 
       try {
-        const sysInstruction = buildRoomSystemInstruction(room, text);
-        const contents = buildChatContents(room, true);
+        const refText = isContinue
+          ? (room.messages.length >= 2 ? stripHiddenStatTags(room.messages[room.messages.length - 2].text) : '')
+          : text;
+        const sysInstruction = buildRoomSystemInstruction(room, refText);
+        const contents = buildChatContents(room, true, isContinue);
         let lastRender = 0;
 
         const fullText = await callGeminiStreamAPI(
@@ -3680,7 +3714,7 @@
             const now = Date.now();
             if (now - lastRender > 80) {
               lastRender = now;
-              renderRoomMessages(room);
+              renderRoomMessages(room, false);
             }
           },
           activeStreamController.signal,
@@ -3690,23 +3724,23 @@
         aiMsg.text = fullText || '（応答が空でした）';
         applyStatTagsFromText(aiMsg.text, room);
         saveState();
-        renderActiveRoom();
+        renderActiveRoom(false);
         maybeUpdateRoomSummary(room, false);
       } catch (e) {
         if (e.name === 'AbortError') {
           if (!aiMsg.text.trim()) aiMsg.text = '（生成を停止しました）';
           saveState();
-          renderRoomMessages(room);
+          renderRoomMessages(room, false);
         } else {
           if (!aiMsg.text.trim()) room.messages.pop();
           saveState();
-          renderRoomMessages(room);
+          renderRoomMessages(room, false);
           showToast(e.message);
         }
       } finally {
         activeStreamController = null;
         setChatGeneratingUI(false);
-        renderRoomMessages(room);
+        renderRoomMessages(room, false);
       }
     }
 
@@ -3731,7 +3765,7 @@
     }
 
     function continueNarration() {
-      sendChatMessage('（そのまま会話と行動の続きを見守る）');
+      sendChatMessage('', { isContinue: true });
     }
 
     function triggerHappening() {
